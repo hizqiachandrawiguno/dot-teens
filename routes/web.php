@@ -100,33 +100,6 @@ Route::get('/register', [AuthController::class, 'showRegister']);
 Route::post('/register', [AuthController::class, 'register']);
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Route Pemulihan Password Admin (Dilindungi: hanya aktif di local atau dengan token darurat)
-Route::get('/reset-admin-password', function (\Illuminate\Http\Request $request) {
-    $secret = env('RESET_ADMIN_SECRET', 'dot-emergency-reset-2026');
-    if (!app()->environment('local') && $request->query('token') !== $secret) {
-        abort(403, 'Akses ditolak. Fitur reset password admin dilindungi token otorisasi khusus.');
-    }
-
-    $user = \App\Models\User::firstOrNew(['email' => 'admin@dotsawangan.com']);
-    $user->name = 'Super Admin DOT';
-    $user->role = 'super_admin';
-    $user->status = 'approved';
-    $user->password = \Illuminate\Support\Facades\Hash::make('admin123');
-    $user->save();
-    
-    return "<div style='font-family:sans-serif; text-align:center; padding:50px; background:#0F172A; color:#F3F4F6; min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center;'>
-        <div style='background:rgba(255,255,255,0.05); padding:40px; border-radius:24px; border:1px solid rgba(255,255,255,0.1); max-width:450px;'>
-            <div style='font-size:48px; margin-bottom:15px;'>✅</div>
-            <h2 style='color:#10B981; margin-bottom:20px;'>Password Berhasil Direset!</h2>
-            <div style='background:rgba(0,0,0,0.3); padding:15px; border-radius:12px; text-align:left; margin-bottom:25px;'>
-                <p style='margin:5px 0; color:#94A3B8;'>Email: <strong style='color:#fff;'>admin@dotsawangan.com</strong></p>
-                <p style='margin:5px 0; color:#94A3B8;'>Password Baru: <strong style='color:#60A5FA; font-size:18px;'>admin123</strong></p>
-                <p style='margin:5px 0; color:#94A3B8;'>Role: <span style='color:#10B981; font-weight:bold;'>Super Admin (Approved)</span></p>
-            </div>
-            <a href='/login' style='display:inline-block; padding:12px 30px; background:linear-gradient(90deg, #60A5FA, #8B5CF6); color:#fff; text-decoration:none; border-radius:50px; font-weight:bold;'>Masuk ke Halaman Login</a>
-        </div>
-    </div>";
-});
 
 
 // ==========================================
@@ -157,68 +130,64 @@ Route::get('/install-undangan', function () {
     return "Fitur sudah terpasang bang, aman!";
 });
 
-// Setup otomatis Akun Volunteer / Usher untuk Scanner
-Route::get('/setup-volunteer', function () {
-    try {
-        $user = \App\Models\User::firstOrNew(['email' => 'volunteer@dotteens.com']);
-        $user->name = 'Volunteer / Usher DOT';
-        $user->role = 'volunteer';
-        $user->password = \Illuminate\Support\Facades\Hash::make('volunteer123');
+// ==========================================
+// RESET / SETUP AKUN (DIKUNCI)
+// ==========================================
+// Halaman hasil reset: menampilkan password acak baru SATU KALI.
+$accountResetPage = function (string $title, string $email, string $role, string $password, string $color) {
+    $e = fn ($v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+    return response("<div style='font-family:sans-serif; text-align:center; padding:50px; background:#0F172A; color:#F3F4F6; min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center;'>
+        <div style='background:rgba(255,255,255,0.05); padding:40px; border-radius:24px; border:1px solid rgba(255,255,255,0.1); max-width:520px;'>
+            <h2 style='color:{$color}; margin-bottom:10px;'>{$e($title)}</h2>
+            <p style='color:#94A3B8; font-size:14px;'>Password baru dibuat acak dan hanya ditampilkan sekali ini. Simpan sekarang.</p>
+            <div style='background:rgba(0,0,0,0.4); padding:20px; border-radius:16px; margin:20px 0; text-align:left; font-size:15px; border-left:4px solid {$color};'>
+                <div style='margin-bottom:8px;'><strong>Email:</strong> <code>{$e($email)}</code></div>
+                <div style='margin-bottom:8px;'><strong>Password:</strong> <code style='color:#FBBF24; font-size:16px;'>{$e($password)}</code></div>
+                <div><strong>Role:</strong> {$e($role)}</div>
+            </div>
+            <a href='/login' style='display:inline-block; padding:12px 24px; background:{$color}; color:#fff; text-decoration:none; border-radius:12px; font-weight:600;'>Ke Halaman Login</a>
+        </div>
+    </div>")->header('Cache-Control', 'no-store');
+};
+
+// Pemulihan password Super Admin (darurat, saat tidak ada yang bisa login).
+// Hanya aktif jika RESET_ADMIN_SECRET diisi di .env dan ?token=... cocok. Tanpa nilai default.
+Route::get('/reset-admin-password', function (\Illuminate\Http\Request $request) use ($accountResetPage) {
+    $secret = (string) config('app.reset_admin_secret');
+    $token = (string) $request->query('token', '');
+    if ($secret === '' || !hash_equals($secret, $token)) {
+        abort(404);
+    }
+
+    $password = \Illuminate\Support\Str::password(14, symbols: false);
+    $user = \App\Models\User::firstOrNew(['email' => 'admin@dotsawangan.com']);
+    $user->name = $user->name ?: 'Super Admin DOT';
+    $user->role = 'super_admin';
+    $user->status = 'approved';
+    $user->password = \Illuminate\Support\Facades\Hash::make($password);
+    $user->save();
+
+    return $accountResetPage('Password Super Admin Direset', $user->email, 'Super Admin', $password, '#10B981');
+})->middleware('throttle:5,1');
+
+// Reset akun Volunteer & Bendahara: hanya Super Admin yang sudah login.
+Route::middleware('auth')->group(function () use ($accountResetPage) {
+    $resetRoleAccount = function (string $email, string $name, string $role, string $label, string $color) use ($accountResetPage) {
+        abort_unless(auth()->user()->role === 'super_admin', 403, 'Hanya Super Admin yang boleh mereset akun ini.');
+
+        $password = \Illuminate\Support\Str::password(12, symbols: false);
+        $user = \App\Models\User::firstOrNew(['email' => $email]);
+        $user->name = $user->name ?: $name;
+        $user->role = $role;
         $user->status = 'approved';
+        $user->password = \Illuminate\Support\Facades\Hash::make($password);
         $user->save();
 
-        return "<div style='font-family:sans-serif; text-align:center; padding:50px; background:#0F172A; color:#F3F4F6; min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center;'>
-            <div style='background:rgba(255,255,255,0.05); padding:40px; border-radius:24px; border:1px solid rgba(56,189,248,0.3); max-width:520px; box-shadow:0 20px 40px rgba(0,0,0,0.5);'>
-                <div style='font-size:48px; margin-bottom:15px;'>🎫</div>
-                <h2 style='color:#38BDF8; margin-bottom:10px;'>Akun Volunteer Siap Digunakan!</h2>
-                <p style='color:#94A3B8; font-size:14px; margin-bottom:20px;'>Gunakan kredensial berikut untuk login ke sistem scanner kehadiran:</p>
-                <div style='background:rgba(0,0,0,0.4); padding:20px; border-radius:16px; margin:20px 0; text-align:left; font-size:15px; border-left:4px solid #38BDF8;'>
-                    <div style='margin-bottom:8px;'><strong>Email:</strong> <code style='color:#7DD3FC; font-size:16px;'>volunteer@dotteens.com</code></div>
-                    <div style='margin-bottom:8px;'><strong>Password:</strong> <code style='color:#FBBF24; font-size:16px;'>volunteer123</code></div>
-                    <div style='margin-bottom:8px;'><strong>Role:</strong> <span style='color:#34D399; font-weight:600;'>Volunteer / Usher</span></div>
-                    <div><strong>Status:</strong> <span style='color:#34D399; font-weight:bold;'>Approved ✅</span></div>
-                </div>
-                <div style='display:flex; gap:12px; justify-content:center; flex-wrap:wrap;'>
-                    <a href='/login' style='display:inline-block; padding:12px 24px; background:linear-gradient(135deg, #0284C7, #2563EB); color:#fff; text-decoration:none; border-radius:12px; font-weight:600;'>Login Sekarang</a>
-                    <a href='/scanner' style='display:inline-block; padding:12px 24px; background:rgba(255,255,255,0.1); color:#fff; text-decoration:none; border-radius:12px; font-weight:600;'>Buka Scanner</a>
-                </div>
-            </div>
-        </div>";
-    } catch (\Throwable $e) {
-        return "<h2 style='color:red;'>Gagal: " . htmlspecialchars($e->getMessage()) . "</h2>";
-    }
-});
+        return $accountResetPage("Akun {$label} Siap Digunakan", $email, $label, $password, $color);
+    };
 
-// Setup otomatis Akun Bendahara untuk Pengelolaan Uang Kas & Cashflow
-Route::get('/setup-bendahara', function () {
-    try {
-        $user = \App\Models\User::firstOrNew(['email' => 'bendahara@dotteens.com']);
-        $user->name = 'Bendahara DOT Teens';
-        $user->role = 'bendahara';
-        $user->password = \Illuminate\Support\Facades\Hash::make('bendahara123');
-        $user->status = 'approved';
-        $user->save();
-
-        return "<div style='font-family:sans-serif; text-align:center; padding:50px; background:#0F172A; color:#F3F4F6; min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center;'>
-            <div style='background:rgba(255,255,255,0.05); padding:40px; border-radius:24px; border:1px solid rgba(16,185,129,0.3); max-width:520px; box-shadow:0 20px 40px rgba(0,0,0,0.5);'>
-                <div style='font-size:48px; margin-bottom:15px;'>💰</div>
-                <h2 style='color:#10B981; margin-bottom:10px;'>Akun Bendahara Siap Digunakan!</h2>
-                <p style='color:#94A3B8; font-size:14px; margin-bottom:20px;'>Gunakan kredensial berikut untuk login ke sistem pengelolaan kas & cashflow:</p>
-                <div style='background:rgba(0,0,0,0.4); padding:20px; border-radius:16px; margin:20px 0; text-align:left; font-size:15px; border-left:4px solid #10B981;'>
-                    <div style='margin-bottom:8px;'><strong>Email:</strong> <code style='color:#6EE7B7; font-size:16px;'>bendahara@dotteens.com</code></div>
-                    <div style='margin-bottom:8px;'><strong>Password:</strong> <code style='color:#FBBF24; font-size:16px;'>bendahara123</code></div>
-                    <div style='margin-bottom:8px;'><strong>Role:</strong> <span style='color:#34D399; font-weight:600;'>Bendahara / Keuangan</span></div>
-                    <div><strong>Status:</strong> <span style='color:#34D399; font-weight:bold;'>Approved ✅</span></div>
-                </div>
-                <div style='display:flex; gap:12px; justify-content:center; flex-wrap:wrap;'>
-                    <a href='/login' style='display:inline-block; padding:12px 24px; background:linear-gradient(135deg, #10B981, #059669); color:#fff; text-decoration:none; border-radius:12px; font-weight:600;'>Login Sekarang</a>
-                    <a href='/admin/kas' style='display:inline-block; padding:12px 24px; background:rgba(255,255,255,0.1); color:#fff; text-decoration:none; border-radius:12px; font-weight:600;'>Buka Panel Kas</a>
-                </div>
-            </div>
-        </div>";
-    } catch (\Throwable $e) {
-        return "<h2 style='color:red;'>Gagal: " . htmlspecialchars($e->getMessage()) . "</h2>";
-    }
+    Route::get('/setup-volunteer', fn () => $resetRoleAccount('volunteer@dotteens.com', 'Volunteer / Usher DOT', 'volunteer', 'Volunteer / Usher', '#0284C7'));
+    Route::get('/setup-bendahara', fn () => $resetRoleAccount('bendahara@dotteens.com', 'Bendahara DOT Teens', 'bendahara', 'Bendahara / Keuangan', '#10B981'));
 });
 
 // Setup otomatis Event Disciples Revival Night (10 Oktober) & Tabel Registrasi/Scan

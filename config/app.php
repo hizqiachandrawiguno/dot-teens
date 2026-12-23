@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Token darurat untuk /reset-admin-password. Kosong = route mati.
+    'reset_admin_secret' => env('RESET_ADMIN_SECRET'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
