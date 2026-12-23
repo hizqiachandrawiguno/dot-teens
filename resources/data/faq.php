@@ -31,7 +31,7 @@ return [
         'a' => 'Ibadah ini dikhususkan untuk anak usia SMP hingga SMA (rentang 12 sampai 18 tahun).',
     ],
     [
-        'q' => 'Apa bedanya Ibadah Raya dan Cell Group?',
-        'a' => 'Ibadah Raya adalah perayaan ibadah bersama seluruh jemaat Teens di hari Minggu. Sedangkan Cell Group adalah kelompok kecil sebaya yang bertemu mingguan untuk diskusi santai, makan bersama, dan saling mendoakan.',
+        'q' => 'Apa bedanya Ibadah Raya dan Fire Cell?',
+        'a' => 'Ibadah Raya adalah perayaan ibadah bersama seluruh jemaat Teens di hari Minggu. Sedangkan Fire Cell adalah kelompok kecil (kelompok sel) sebaya yang bertemu mingguan untuk diskusi santai, makan bersama, dan saling mendoakan.',
     ],
 ];

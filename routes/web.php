@@ -44,6 +44,8 @@ Route::get('/about', [PublicController::class, 'about']);
 Route::post('/join-us', [PublicController::class, 'storeMember'])->name('join.submit');
 Route::post('/register-member', [PublicController::class, 'storeMember']); // Alias route untuk backward compatibility
 Route::get('/twibbon', function () { return view('twibbon'); })->name('twibbon');
+Route::view('/privasi', 'privasi')->name('privacy');
+Route::view('/orang-tua', 'orang-tua')->name('parents');
 
 Route::get('/gallery', function () { 
     $galleries = \App\Models\Gallery::orderBy('created_at', 'desc')->get();
@@ -81,6 +83,8 @@ Route::get('/sitemap.xml', function () {
         ['/gallery', $fmt($gallery), 'weekly', '0.8'],
         ['/about', null, 'monthly', '0.7'],
         ['/twibbon', null, 'monthly', '0.5'],
+        ['/orang-tua', null, 'monthly', '0.6'],
+        ['/privasi', null, 'yearly', '0.3'],
     ];
 
     $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";

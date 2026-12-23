@@ -11,7 +11,11 @@ class Member extends Model
     
     protected $fillable = [
         'name', 'phone_number', 'birth_date', 'address', 'phone', 'is_joined',
-        'fire_cell', 'hobby', 'instagram', 'email', 'parent_name', 'parent_phone', 'school'
+        'fire_cell', 'hobby', 'instagram', 'email', 'parent_name', 'parent_phone', 'school', 'consent_at'
+    ];
+
+    protected $casts = [
+        'consent_at' => 'datetime',
     ];
 
     // Tambahkan di dalam class Member

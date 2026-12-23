@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jadwal Cool (Cell Group) Teens - DOT GBI ERC Sawangan</title>
-    @include('partials.seo', ['title' => 'Jadwal Cool (Cell Group) Teens - DOT GBI ERC Sawangan', 'description' => 'Jadwal pertemuan Cool (cell group) DOT Teens GBI ERC Sawangan untuk SMP-SMA, dikelompokkan per tahun kelahiran. Cek jadwal terdekat dan hubungi leader-nya via WhatsApp.', 'path' => '/cells'])
+    <title>Jadwal Fire Cell Teens - DOT GBI ERC Sawangan</title>
+    @include('partials.seo', ['title' => 'Jadwal Fire Cell Teens - DOT GBI ERC Sawangan', 'description' => 'Jadwal pertemuan Fire Cell (kelompok sel) DOT Teens GBI ERC Sawangan untuk SMP-SMA, dikelompokkan per tahun kelahiran. Cek jadwal terdekat dan hubungi leader-nya via WhatsApp.', 'path' => '/cells'])
 
-    <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, Gereja Sawangan, Komunitas Pemuda, Cell DOT">
+    <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, Gereja Sawangan, Komunitas Pemuda, Fire Cell DOT">
     <meta name="author" content="DOT Sawangan">
 
 
@@ -19,12 +19,13 @@
     <link rel="preconnect" href="https://unpkg.com">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     
     <style>
+        h1, h2, h3, h4, h5, h6, .navbar-brand { font-family: 'Outfit', sans-serif; }
         /* KUNCI MUTLAK AGAR LAYAR TIDAK MELAR KE SAMPING */
         html, body {
             max-width: 100vw;
@@ -42,7 +43,7 @@
         }
 
         /* DYNAMIC BACKGROUND */
-        body { background: linear-gradient(-45deg, #0F172A, #1E1B4B, #0F172A, #172554); background-size: 400% 400%; animation: gradientBG 15s ease infinite; color: #F3F4F6; font-family: 'Poppins', sans-serif; overflow-x: hidden; }
+        body { background: linear-gradient(-45deg, #0F172A, #1E1B4B, #0F172A, #172554); background-size: 400% 400%; animation: gradientBG 15s ease infinite; color: #F3F4F6; font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
         @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 
         /* FLOATING ORBS */
@@ -88,26 +89,7 @@
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
 
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom fixed-top py-3">
-        <div class="container">
-            <a class="navbar-brand" href="/">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo DOT" style="height: 60px; object-fit: contain;">
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Buka menu">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-                <ul class="navbar-nav gap-3 align-items-center">
-                    <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/about">About</a></li>
-                    <li class="nav-item"><a class="nav-link active" href="/cells">Cells</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/gallery">Gallery</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#faq">FAQ</a></li>
-                    <li class="nav-item"><a class="btn btn-gradient rounded-pill px-4 ms-lg-2 text-white" style="color: white !important;" href="#join-cell">Join Us</a></li>
-                </ul>
-            </div>
-        </div>
-    </nav>
+    @include('partials.navbar', ['active' => 'cells', 'ctaHref' => '#join-cell'])
 
     <main id="konten">
     <header class="container text-center" style="margin-top: 160px; margin-bottom: 50px;">
@@ -115,7 +97,7 @@
             <span class="badge bg-primary text-uppercase px-3 py-2 rounded-pill mb-3" style="background-color: rgba(96, 165, 250, 0.2) !important; color: #60A5FA !important; border: 1px solid #60A5FA;">Spiritual Family</span>
             <h1 class="display-3 fw-bold mb-4">Temukan Keluarga <br><span class="text-gradient">Rohanimu</span></h1>
             <p class="fs-5 text-secondary mx-auto" style="max-width: 700px;">
-                Penempatan Cell di DOT disesuaikan dengan tahun kelahiran agar kamu bisa seru-seruan bareng teman sebaya. Cek jadwal dan gabung sekarang!
+                Penempatan Fire Cell di DOT disesuaikan dengan tahun kelahiran agar kamu bisa seru-seruan bareng teman sebaya. Cek jadwal dan gabung sekarang!
             </p>
         </div>
     </header>
@@ -133,7 +115,7 @@
                         </span>
                         <h2 class="display-6 fw-bold text-white mb-2">Find My <span class="text-gradient">Fire Cell</span></h2>
                         <p class="text-secondary mx-auto" style="max-width: 600px;">
-                            Bingung masuk kelompok mana? Jawab 3 preferensi di bawah dan sistem kami akan langsung mencarikan kelompok sel dan teman sebaya yang paling klik denganmu!
+                            Bingung masuk kelompok mana? Jawab 3 preferensi di bawah dan sistem kami akan langsung mencarikan Fire Cell dan teman sebaya yang paling klik denganmu!
                         </p>
                     </div>
 
@@ -181,7 +163,7 @@
                     <!-- ACTION BUTTON -->
                     <div class="text-center mt-4">
                         <button type="button" id="btnMatchCell" class="btn btn-gradient rounded-pill px-5 py-3 fs-5 shadow fw-bold">
-                            <i class="fa-solid fa-sparkles me-2"></i> Cocokkan Cell Saya Sekarang!
+                            <i class="fa-solid fa-sparkles me-2"></i> Cocokkan Fire Cell Saya Sekarang!
                         </button>
                     </div>
 
@@ -202,7 +184,7 @@
                                         <i class="fa-brands fa-whatsapp me-2 fs-5"></i> Chat Kak Leader
                                     </a>
                                     <a href="#join-cell" id="resJoinBtn" class="btn btn-outline-info rounded-pill px-4 py-2 d-block w-100 text-white">
-                                        <i class="fa-solid fa-file-pen me-1"></i> Daftar di Cell Ini
+                                        <i class="fa-solid fa-file-pen me-1"></i> Daftar di Fire Cell Ini
                                     </a>
                                 </div>
                             </div>
@@ -263,7 +245,7 @@
                         <div class="text-center py-5">
                             <i class="fa-solid fa-calendar-xmark fs-1 text-secondary mb-3"></i>
                             <h5 class="text-white fw-bold">Jadwal Belum Diperbarui</h5>
-                            <p class="text-secondary mb-0">Ketua Cell sedang menyusun jadwal minggu ini. Cek lagi nanti ya!</p>
+                            <p class="text-secondary mb-0">Ketua Fire Cell sedang menyusun jadwal minggu ini. Cek lagi nanti ya!</p>
                         </div>
                     @endforelse
                 </div>
@@ -272,7 +254,7 @@
     </section>
 
     <section class="container pt-0">
-        <h3 class="fw-bold text-center mb-5" data-aos="fade-up">Daftar <span class="text-gradient">9 Cell DOT</span></h3>
+        <h3 class="fw-bold text-center mb-5" data-aos="fade-up">Daftar <span class="text-gradient">9 Fire Cell DOT</span></h3>
         <div class="row g-4">
             <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="100"><div class="glass-card text-center h-100"><div class="fs-2 text-info mb-2"><i class="fa-solid fa-users"></i></div><h5 class="text-white fw-bold mb-1">Jireh</h5><p class="badge bg-secondary mb-2">Kelahiran 2007</p><p class="text-gradient small mb-0 fw-bold">Ketua: Keren</p></div></div>
             <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="150"><div class="glass-card text-center h-100"><div class="fs-2 text-purple mb-2" style="color:#8B5CF6;"><i class="fa-solid fa-users"></i></div><h5 class="text-white fw-bold mb-1">Growing Generation</h5><p class="badge bg-secondary mb-2">Kelahiran 2008</p><p class="text-gradient small mb-0 fw-bold">Ketua: Kayla</p></div></div>
@@ -307,11 +289,12 @@
 
                     <div class="glass-card">
                         <div class="text-center mb-4">
-                            <span class="badge bg-warning text-dark mb-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> Belum Gabung Cell?</span>
+                            <span class="badge bg-warning text-dark mb-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> Belum Gabung Fire Cell?</span>
                             <h3 class="mb-2 fw-bold text-white">Daftar Sekarang</h3>
-                            <p class="text-secondary small">Isi datamu di bawah ini. Sistem kami akan otomatis mencarikan Cell yang sesuai dengan tahun kelahiranmu.</p>
+                            <p class="text-secondary small">Isi datamu di bawah ini. Sistem kami akan otomatis mencarikan Fire Cell yang sesuai dengan tahun kelahiranmu.</p>
                         </div>
                         
+                        @include('partials.form-errors')
                         <form action="{{ route('join.submit') }}" method="POST" id="joinCellForm">
                             @csrf
                             <div class="mb-3">
@@ -355,7 +338,10 @@
                                 <label class="form-label text-light small fw-semibold">Alamat / Domisili</label>
                                 <textarea name="address" id="formAddress" class="form-control" rows="2" placeholder="Tinggal di daerah mana? (contoh: Sawangan Permai)"></textarea>
                             </div>
-                            <button type="submit" class="btn btn-gradient w-100 rounded-pill p-3 fs-5"><i class="fa-solid fa-paper-plane me-2"></i> Ajukan Pendaftaran Cell</button>
+                            <div class="mb-4">
+                                @include('partials.join-consent', ['id' => 'joinConsentCell'])
+                            </div>
+                            <button type="submit" class="btn btn-gradient w-100 rounded-pill p-3 fs-5"><i class="fa-solid fa-paper-plane me-2"></i> Ajukan Pendaftaran Fire Cell</button>
                         </form>
                     </div>
                 </div>
@@ -363,7 +349,7 @@
         </div>
     </section>
 
-    <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20jemaat%20baru%20mau%20tanya%20jadwal%20Cell%20Teens%20DOT!" target="_blank" rel="noopener" class="floating-wa" aria-label="Tanya jadwal Cell di WhatsApp">
+    <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20jemaat%20baru%20mau%20tanya%20jadwal%20Cell%20Teens%20DOT!" target="_blank" rel="noopener" class="floating-wa" aria-label="Tanya jadwal Fire Cell di WhatsApp">
         <i class="fa-brands fa-whatsapp"></i>
     </a>
 
@@ -431,7 +417,7 @@
             });
         });
 
-        // Database Karakter 9 Cell DOT
+        // Database Karakter 9 Fire Cell DOT
         const cellData = {
             '2007': {
                 name: 'Jireh',
@@ -496,7 +482,7 @@
             document.getElementById('resCellDesc').innerText = result.desc;
 
             // Buat tautan WhatsApp otomatis
-            const waText = encodeURIComponent(`Halo ${result.leader}! Aku baru coba fitur "Find My Cell" di website DOT Teens dan hasilnya cocok di Cell *${result.name}*. Boleh kenalan dan info jadwal kumpul berikutnya? 🔥`);
+            const waText = encodeURIComponent(`Halo ${result.leader}! Aku baru coba fitur "Find My Fire Cell" di website DOT Teens dan hasilnya cocok di Fire Cell *${result.name}*. Boleh kenalan dan info jadwal kumpul berikutnya? 🔥`);
             document.getElementById('resCellWa').href = `https://wa.me/${result.phone}?text=${waText}`;
 
             // Munculkan card dengan smooth scroll
@@ -511,7 +497,7 @@
             }
         });
 
-        // Tombol Daftar di Cell Ini
+        // Tombol Daftar di Fire Cell Ini
         document.getElementById('resJoinBtn').addEventListener('click', function() {
             const joinSec = document.getElementById('join-cell');
             if (joinSec) {
@@ -531,6 +517,10 @@
         <a href="/login" class="text-secondary" style="text-decoration: none; cursor: default;">
             &copy; 2026 DRP Outstanding Teens GBI Sawangan.
         </a>
+    </p>
+    <p class="small mt-2 mb-0">
+        <a href="/orang-tua" class="text-secondary me-3">Untuk Orang Tua</a>
+        <a href="/privasi" class="text-secondary">Kebijakan Privasi</a>
     </p>
 </footer>
 

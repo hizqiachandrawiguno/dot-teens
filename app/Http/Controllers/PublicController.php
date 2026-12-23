@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use App\Models\User;
 use App\Models\Member;
 
@@ -38,7 +39,10 @@ class PublicController extends Controller
             'name'         => 'required|string|max:255',
             'phone_number' => 'required|string|max:20',
             'birth_date'   => 'required|date',
+            'consent'      => 'accepted',
             // Kolom lainnya opsional
+        ], [
+            'consent.accepted' => 'Centang persetujuan Kebijakan Privasi dulu ya sebelum mendaftar.',
         ]);
 
         $cleanPhone = preg_replace('/[^0-9]/', '', $request->phone_number);
@@ -60,7 +64,7 @@ class PublicController extends Controller
             $parentPhone = '+62' . $cleanParent;
         }
 
-        Member::create([
+        $data = [
             'name'         => $request->name,
             'phone_number' => $formattedPhone,
             'birth_date'   => $request->birth_date,
@@ -73,7 +77,15 @@ class PublicController extends Controller
             'parent_phone' => $parentPhone,
             'school'       => $request->school,
             'is_joined'    => $request->fire_cell ? true : false, // Jika langsung isi fire cell, is_joined = true
-        ]);
+        ];
+
+        // Bukti persetujuan privasi. Kolom ini dari migrasi 2026_12_23; dicek dulu
+        // supaya form tetap jalan di server yang belum menjalankan `php artisan migrate`.
+        if (Schema::hasColumn('members', 'consent_at')) {
+            $data['consent_at'] = now();
+        }
+
+        Member::create($data);
 
         return back()->with('join_success', 'Yey! Pendaftaran berhasil. Tim Pastoral DOT akan segera menghubungi kamu. Welcome to the family!');
     }

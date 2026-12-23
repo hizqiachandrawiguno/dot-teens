@@ -6,7 +6,7 @@
     <title>Tentang Kami - DOT Teens GBI ERC Sawangan</title>
     @include('partials.seo', ['title' => 'Tentang Kami - DOT Teens GBI ERC Sawangan', 'description' => 'Kenali DRP Outstanding Teens (DOT) GBI ERC Sawangan: visi, misi, dan keluarga rohani tempat anak muda SMP-SMA bertumbuh dan menemukan tujuan hidup di dalam Kristus.', 'path' => '/about'])
 
-    <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, Gereja Sawangan, Komunitas Pemuda, Cell DOT">
+    <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, Gereja Sawangan, Komunitas Pemuda, Fire Cell DOT">
     <meta name="author" content="DOT Sawangan">
 
 
@@ -19,12 +19,13 @@
     <link rel="preconnect" href="https://unpkg.com">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     
     <style>
+        h1, h2, h3, h4, h5, h6, .navbar-brand { font-family: 'Outfit', sans-serif; }
         /* KUNCI MUTLAK AGAR LAYAR TIDAK MELAR KE SAMPING */
         html, body {
             max-width: 100vw;
@@ -44,7 +45,7 @@
             background-size: 400% 400%; 
             animation: gradientBG 15s ease infinite; 
             color: #F3F4F6; 
-            font-family: 'Poppins', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             /* Kode background-image yang bikin putih sudah saya hapus di sini */
         }
         @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
@@ -123,27 +124,7 @@
     <div class="orb orb-2"></div>
     <div class="orb orb-3"></div>
 
-    <nav id="navbarMain" class="navbar navbar-expand-lg navbar-dark navbar-custom fixed-top py-2" data-aos="fade-down">
-        <div class="container px-3 px-md-4">
-            <a class="navbar-brand logo-hover" href="/">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo DOT" style="height: 70px; object-fit: contain; transition: 0.3s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-            </a>
-            
-            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Buka menu">
-                <i class="fa-solid fa-bars-staggered fs-3 text-white"></i>
-            </button>
-            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-                <ul class="navbar-nav gap-3 align-items-center mt-3 mt-lg-0">
-                    <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
-                    <li class="nav-item"><a class="nav-link active" href="/about">About</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#cells">Cells</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/gallery">Gallery</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#faq">FAQ</a></li>
-                    <li class="nav-item mt-2 mt-lg-0"><a class="btn btn-gradient rounded-pill px-4 ms-lg-2" href="/#join">Join Us</a></li>
-                </ul>
-            </div>
-        </div>
-    </nav>
+    @include('partials.navbar', ['active' => 'about'])
 
     <main id="konten">
     <header class="container text-center" style="margin-top: 180px; margin-bottom: 60px;">
@@ -196,7 +177,7 @@
                     <h5 class="fw-bold mb-3" style="color: #EC4899;"><i class="fa-solid fa-bullseye me-2"></i> Misi</h5>
                     <ul class="mission-list small mb-0" style="line-height: 1.8;">
                         <li>Membangun gaya hidup doa, pujian, dan penyembahan yang intim dengan Tuhan.</li>
-                        <li>Memuridkan generasi muda melalui komunitas sel rohani (Cool) yang suportif dan asik.</li>
+                        <li>Memuridkan generasi muda melalui Fire Cell (kelompok sel rohani) yang suportif dan asik.</li>
                         <li>Menggali dan memaksimalkan potensi / talenta anak muda untuk melayani dengan cara masa kini.</li>
                     </ul>
                 </div>
@@ -269,6 +250,10 @@
         <a href="/login" class="text-secondary" style="text-decoration: none; cursor: default;">
             &copy; 2026 DRP Outstanding Teens GBI Sawangan.
         </a>
+    </p>
+    <p class="small mt-2 mb-0">
+        <a href="/orang-tua" class="text-secondary me-3">Untuk Orang Tua</a>
+        <a href="/privasi" class="text-secondary">Kebijakan Privasi</a>
     </p>
 </footer>
 
