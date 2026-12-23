@@ -3,17 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>About Us - DOT GBI Sawangan</title>
+    <title>Tentang Kami - DOT Teens GBI ERC Sawangan</title>
+    @include('partials.seo', ['title' => 'Tentang Kami - DOT Teens GBI ERC Sawangan', 'description' => 'Kenali DRP Outstanding Teens (DOT) GBI ERC Sawangan: visi, misi, dan keluarga rohani tempat anak muda SMP-SMA bertumbuh dan menemukan tujuan hidup di dalam Kristus.', 'path' => '/about'])
 
-    <meta name="description" content="Website resmi DOT (DRP Outstanding Teens) Sawangan. Temukan jadwal ibadah, info komunitas cell, galeri kegiatan, dan mari bertumbuh bersama komunitas youth kami!">
     <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, Gereja Sawangan, Komunitas Pemuda, Cell DOT">
     <meta name="author" content="DOT Sawangan">
 
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://dotsawangan.com/">
-    <meta property="og:title" content="DOT Sawangan - Teens & Youth Community">
-    <meta property="og:description" content="Website resmi DOT Sawangan. Temukan jadwal ibadah dan bergabunglah dengan komunitas kami!">
-    <meta property="og:image" content="{{ asset('images/logo.png') }}">
 
     <link rel="icon" href="{{ asset('images/logo.png') }}" type="image/png">
     <link rel="shortcut icon" href="{{ asset('images/logo.png') }}" type="image/png">

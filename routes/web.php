@@ -54,6 +54,36 @@ Route::get('/cells', function () {
     return view('cells', compact('cellSchedules')); 
 });
 
+// Sitemap dinamis: <lastmod> mengikuti data terbaru di database
+Route::get('/sitemap.xml', function () {
+    $latest = function ($model) {
+        try { return $model::max('updated_at'); } catch (\Throwable $e) { return null; }
+    };
+    $fmt = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->toAtomString() : null;
+    $gallery = $latest(\App\Models\Gallery::class);
+    $cells = $latest(\App\Models\CellSchedule::class);
+    $events = $latest(\App\Models\Event::class);
+    $home = collect([$gallery, $cells, $events])->filter()->max();
+
+    $urls = [
+        ['/', $fmt($home), 'weekly', '1.0'],
+        ['/cells', $fmt($cells), 'weekly', '0.9'],
+        ['/gallery', $fmt($gallery), 'weekly', '0.8'],
+        ['/about', null, 'monthly', '0.7'],
+        ['/twibbon', null, 'monthly', '0.5'],
+    ];
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach ($urls as [$path, $lastmod, $freq, $prio]) {
+        $xml .= "  <url>\n    <loc>https://dotsawangan.com{$path}</loc>\n";
+        if ($lastmod) $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+        $xml .= "    <changefreq>{$freq}</changefreq>\n    <priority>{$prio}</priority>\n  </url>\n";
+    }
+    $xml .= '</urlset>';
+
+    return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+});
+
 Route::post('/prayer/submit', [AdminController::class, 'storePrayerPublic'])->name('prayer.submit');
 
 // Pendaftaran Event & E-Ticket Publik

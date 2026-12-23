@@ -4,16 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DOT Teens | GBI ERC Sawangan - Fun Disciples, Fun Community</title>
+    @include('partials.seo', ['title' => 'DOT Teens | GBI ERC Sawangan - Fun Disciples, Fun Community', 'description' => 'Komunitas anak muda DRP Outstanding Teens (DOT) GBI ERC Sawangan. Ibadah seru, 9 Cool group sebaya, teman suportif, dan ruang bertumbuh bareng Kristus!', 'path' => '/'])
+    @include('partials.jsonld-home')
     
-    <meta name="description" content="Komunitas anak muda DRP Outstanding Teens (DOT) GBI ERC Sawangan. Ibadah seru, 9 Cool group sebaya, teman suportif, dan ruang bertumbuh bareng Kristus!">
     <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, GBI ERC Sawangan, Komunitas Pemuda, Cell DOT, Cool Teens">
     <meta name="author" content="DOT Teens Sawangan">
 
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://dotsawangan.com/">
-    <meta property="og:title" content="DOT Teens | GBI ERC Sawangan - Fun Disciples, Fun Community">
-    <meta property="og:description" content="Tempat nongkrong & bertumbuh paling asik buat anak muda SMP-SMA. Come as you are, you belong here!">
-    <meta property="og:image" content="{{ asset('images/logo.png') }}">
     
     <meta name="theme-color" content="#0A1628">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

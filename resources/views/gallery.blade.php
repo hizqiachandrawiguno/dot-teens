@@ -4,16 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Galeri Foto & Dokumentasi - DOT Teens GBI ERC Sawangan</title>
+    @include('partials.seo', ['title' => 'Galeri Foto & Dokumentasi - DOT Teens GBI ERC Sawangan', 'description' => 'Kumpulan dokumentasi keseruan ibadah, persekutuan, fellowship, dan momen berharga anak muda DRP Outstanding Teens (DOT) GBI ERC Sawangan.', 'path' => '/gallery'])
     
-    <meta name="description" content="Kumpulan dokumentasi keseruan ibadah, persekutuan, fellowship, dan momen berharga anak muda DRP Outstanding Teens (DOT) GBI ERC Sawangan.">
     <meta name="keywords" content="Galeri DOT Sawangan, Foto DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, GBI ERC Sawangan, Cool Teens">
     <meta name="author" content="DOT Teens Sawangan">
 
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://dotsawangan.com/gallery">
-    <meta property="og:title" content="Galeri Foto & Dokumentasi - DOT Teens GBI ERC Sawangan">
-    <meta property="og:description" content="Kumpulan dokumentasi keseruan ibadah, persekutuan, fellowship, dan momen berharga keluarga besar DOT Sawangan.">
-    <meta property="og:image" content="{{ asset('images/logo.png') }}">
     
     <meta name="theme-color" content="#0A1628">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

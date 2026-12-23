@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>DOT Camera & Twibbon — DRP Outstanding Teens</title>
+    @include('partials.seo', ['title' => 'DOT Camera & Twibbon — DRP Outstanding Teens', 'description' => 'Ambil foto langsung dengan frame resmi DOT Teens & Disciples Revival Night dan bagikan ke WhatsApp.', 'path' => '/twibbon'])
 
-    <meta name="description" content="Ambil foto langsung dengan frame resmi DOT Teens & Disciples Revival Night dan bagikan ke WhatsApp.">
     <link rel="icon" href="{{ asset('images/logo.png') }}" type="image/png">
     
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
