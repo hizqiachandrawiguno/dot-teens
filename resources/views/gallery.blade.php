@@ -4,16 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Galeri Foto & Dokumentasi - DOT Teens GBI ERC Sawangan</title>
+    @include('partials.seo', ['title' => 'Galeri Foto & Dokumentasi - DOT Teens GBI ERC Sawangan', 'description' => 'Kumpulan dokumentasi keseruan ibadah, persekutuan, fellowship, dan momen berharga anak muda DRP Outstanding Teens (DOT) GBI ERC Sawangan.', 'path' => '/gallery'])
     
-    <meta name="description" content="Kumpulan dokumentasi keseruan ibadah, persekutuan, fellowship, dan momen berharga anak muda DRP Outstanding Teens (DOT) GBI ERC Sawangan.">
-    <meta name="keywords" content="Galeri DOT Sawangan, Foto DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, GBI ERC Sawangan, Cool Teens">
+    <meta name="keywords" content="Galeri DOT Sawangan, Foto DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, GBI ERC Sawangan, Fire Cell DOT">
     <meta name="author" content="DOT Teens Sawangan">
 
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://dotsawangan.com/gallery">
-    <meta property="og:title" content="Galeri Foto & Dokumentasi - DOT Teens GBI ERC Sawangan">
-    <meta property="og:description" content="Kumpulan dokumentasi keseruan ibadah, persekutuan, fellowship, dan momen berharga keluarga besar DOT Sawangan.">
-    <meta property="og:image" content="{{ asset('images/logo.png') }}">
     
     <meta name="theme-color" content="#0A1628">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,13 +17,17 @@
     <link rel="apple-touch-icon" href="{{ asset('images/logo.png') }}">
 
     <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Bootstrap & FontAwesome & AOS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 
     <style>
@@ -637,55 +636,7 @@
     </div>
 
     <!-- NAVBAR (FROSTED NAVY GLASS) -->
-    <nav id="navbarMain" class="navbar navbar-expand-lg navbar-dark navbar-custom fixed-top py-3">
-        <div class="container px-3 px-md-4">
-            <!-- Brand Logo -->
-            <a class="navbar-brand d-flex align-items-center" href="/">
-                <img src="{{ asset('images/logo.png') }}" alt="DOT Teens" class="navbar-logo">
-            </a>
-
-            <!-- Mobile Toggle -->
-            <button class="navbar-toggler border-0 shadow-none px-2 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                <i class="fa-solid fa-bars fs-2 text-white"></i>
-            </button>
-
-            <!-- Navigation Items -->
-            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-                <ul class="navbar-nav gap-1 align-items-lg-center">
-                    <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#about">Tentang</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#devotion">Devotion</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#events">Acara</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#cells">Cell Group</a></li>
-                    <li class="nav-item"><a class="nav-link active" href="/gallery">Galeri</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#faq">FAQ</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/#prayer">Doa</a></li>
-
-                    @auth
-                        <li class="nav-item mt-2 mt-lg-0 ms-lg-2">
-                            <a class="btn btn-cyan-pill btn-sm rounded-pill px-3" href="/admin/dashboard">
-                                <i class="fa-solid fa-gauge-high me-1"></i> Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item mt-2 mt-lg-0">
-                            <form action="{{ route('logout') }}" method="POST" class="d-inline">
-                                @csrf
-                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3" title="Logout">
-                                    <i class="fa-solid fa-power-off"></i>
-                                </button>
-                            </form>
-                        </li>
-                    @else
-                        <li class="nav-item mt-3 mt-lg-0 ms-lg-2">
-                            <a class="btn btn-cyan-pill rounded-pill px-4 py-2" href="/#join">
-                                Gabung Sekarang
-                            </a>
-                        </li>
-                    @endauth
-                </ul>
-            </div>
-        </div>
-    </nav>
+    @include('partials.navbar', ['active' => 'gallery'])
 
     <!-- SECTION: HERO HEADER -->
     <section class="gallery-hero">
@@ -736,7 +687,7 @@
                     $imageSource = \Illuminate\Support\Str::startsWith($gal->image, ['http://', 'https://']) 
                                     ? $gal->image 
                                     : asset('uploads/gallery/' . $gal->image);
-                    $dateFormatted = date('d M Y', strtotime($gal->created_at));
+                    $dateFormatted = \Carbon\Carbon::parse($gal->created_at)->locale('id')->translatedFormat('d M Y');
                 @endphp
 
                 <div class="col-sm-6 col-lg-4 gallery-col-item" 
@@ -747,8 +698,7 @@
                     <div class="gallery-card-modern" 
                          onclick="openGalleryLightbox({{ $index }})"
                          role="button"
-                         tabindex="0"
-                         aria-label="Lihat foto {{ $gal->title }}">
+                         tabindex="0">
                         
                         <div class="gallery-img-container">
                             <img src="{{ $imageSource }}" alt="{{ $gal->title }}" loading="lazy">
@@ -899,8 +849,10 @@
                         <li><a href="/#about">Tentang DOT</a></li>
                         <li><a href="/#devotion">Morning Devotion</a></li>
                         <li><a href="/#events">Kegiatan</a></li>
-                        <li><a href="/#cells">Cell Group</a></li>
+                        <li><a href="/cells">Fire Cell</a></li>
                         <li><a href="/gallery">Galeri Foto</a></li>
+                        <li><a href="/orang-tua">Untuk Orang Tua</a></li>
+                        <li><a href="/privasi">Kebijakan Privasi</a></li>
                     </ul>
                 </div>
 
@@ -985,7 +937,7 @@
                     id: {{ $gal->id }},
                     title: {!! json_encode($gal->title) !!},
                     src: {!! json_encode($imgSrc) !!},
-                    date: {!! json_encode(date('d F Y', strtotime($gal->created_at))) !!},
+                    date: {!! json_encode(\Carbon\Carbon::parse($gal->created_at)->locale('id')->translatedFormat('d F Y')) !!},
                     drive: {!! json_encode($gal->drive_link) !!}
                 },
             @endforeach

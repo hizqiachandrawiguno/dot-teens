@@ -26,14 +26,46 @@ class VolunteerLoginTest extends TestCase
         $this->assertEquals('approved', $user->status);
     }
 
-    public function test_setup_volunteer_route_works(): void
+    public function test_setup_volunteer_requires_login(): void
     {
-        $response = $this->get('/setup-volunteer');
-        $response->assertStatus(200);
-        $this->assertDatabaseHas('users', [
-            'email' => 'volunteer@dotteens.com',
-            'role' => 'volunteer',
-            'status' => 'approved',
-        ]);
+        $this->get('/setup-volunteer')->assertRedirect('/login');
+        $this->assertDatabaseMissing('users', ['email' => 'volunteer@dotteens.com']);
+    }
+
+    public function test_setup_routes_forbidden_for_non_super_admin(): void
+    {
+        $user = \App\Models\User::factory()->create(['role' => 'volunteer', 'status' => 'approved']);
+        $this->actingAs($user)->get('/setup-bendahara')->assertForbidden();
+        $this->assertDatabaseMissing('users', ['email' => 'bendahara@dotteens.com']);
+    }
+
+    public function test_super_admin_can_reset_volunteer_with_random_password(): void
+    {
+        $admin = \App\Models\User::factory()->create(['role' => 'super_admin', 'status' => 'approved']);
+        $response = $this->actingAs($admin)->get('/setup-volunteer');
+        $response->assertOk()->assertDontSee('volunteer123');
+
+        $volunteer = \App\Models\User::where('email', 'volunteer@dotteens.com')->first();
+        $this->assertEquals('volunteer', $volunteer->role);
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('volunteer123', $volunteer->password));
+    }
+
+    public function test_reset_admin_password_disabled_without_secret(): void
+    {
+        config(['app.reset_admin_secret' => null]);
+        $this->get('/reset-admin-password?token=dot-emergency-reset-2026')->assertNotFound();
+        $this->get('/reset-admin-password')->assertNotFound();
+        $this->assertDatabaseMissing('users', ['email' => 'admin@dotsawangan.com']);
+    }
+
+    public function test_reset_admin_password_with_correct_secret(): void
+    {
+        config(['app.reset_admin_secret' => 'rahasia-panjang-123']);
+        $this->get('/reset-admin-password?token=salah')->assertNotFound();
+        $this->get('/reset-admin-password?token=rahasia-panjang-123')->assertOk()->assertDontSee('admin123');
+
+        $admin = \App\Models\User::where('email', 'admin@dotsawangan.com')->first();
+        $this->assertEquals('super_admin', $admin->role);
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('admin123', $admin->password));
     }
 }

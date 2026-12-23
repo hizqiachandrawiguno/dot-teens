@@ -4,16 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DOT Teens | GBI ERC Sawangan - Fun Disciples, Fun Community</title>
+    @include('partials.seo', ['title' => 'DOT Teens | GBI ERC Sawangan - Fun Disciples, Fun Community', 'description' => 'Komunitas anak muda DRP Outstanding Teens (DOT) GBI ERC Sawangan. Ibadah seru, 9 Fire Cell (kelompok sebaya), teman suportif, dan ruang bertumbuh bareng Kristus!', 'path' => '/'])
+    @include('partials.jsonld-home')
     
-    <meta name="description" content="Komunitas anak muda DRP Outstanding Teens (DOT) GBI ERC Sawangan. Ibadah seru, 9 Cool group sebaya, teman suportif, dan ruang bertumbuh bareng Kristus!">
-    <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, GBI ERC Sawangan, Komunitas Pemuda, Cell DOT, Cool Teens">
+    <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, GBI ERC Sawangan, Komunitas Pemuda, Fire Cell DOT">
     <meta name="author" content="DOT Teens Sawangan">
 
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://dotsawangan.com/">
-    <meta property="og:title" content="DOT Teens | GBI ERC Sawangan - Fun Disciples, Fun Community">
-    <meta property="og:description" content="Tempat nongkrong & bertumbuh paling asik buat anak muda SMP-SMA. Come as you are, you belong here!">
-    <meta property="og:image" content="{{ asset('images/logo.png') }}">
     
     <meta name="theme-color" content="#0A1628">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,17 +18,21 @@
     <link rel="apple-touch-icon" href="{{ asset('images/logo.png') }}">
 
     <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Bootstrap & FontAwesome & AOS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     
     <!-- QR Code Generator Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
     
     <style>
         :root {
@@ -638,6 +638,40 @@
             pointer-events: none;
         }
 
+        /* Tombol melayang sekunder disembunyikan selama hero terlihat, supaya tidak menutupi tombol utama */
+        .fab-deferred {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        body.hero-in-view .fab-deferred {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+        }
+        body.has-event-pill .back-to-top {
+            bottom: 84px;
+        }
+
+        /* Hero: info ibadah singkat untuk pengunjung baru */
+        .hero-service-info {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px 14px;
+            padding: 10px 16px;
+            border-radius: 16px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            color: var(--text-ice);
+            font-size: 0.95rem;
+        }
+        .hero-service-info a {
+            color: var(--cyan-electric);
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
         .back-to-top {
             position: fixed;
             bottom: 30px;
@@ -753,9 +787,10 @@
                 font-size: 20px;
             }
             .floating-twibbon-badge {
-                right: 58px;
-                font-size: 11px;
-                padding: 3px 8px;
+                display: none;
+            }
+            body.has-event-pill .back-to-top {
+                bottom: 76px;
             }
             .back-to-top {
                 bottom: 20px;
@@ -883,59 +918,13 @@
         }
     </style>
 </head>
-<body>
+<body class="hero-in-view{{ (isset($featuredEvent) && $featuredEvent) ? ' has-event-pill' : '' }}">
 
     <!-- ONE-PAGE FIXED NAVBAR (NAVY GLASS) -->
-    <nav id="navbarMain" class="navbar navbar-expand-lg navbar-custom fixed-top py-2">
-        <div class="container px-3 px-md-4">
-            <a class="navbar-brand d-flex align-items-center" href="#home">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo DOT" class="navbar-logo">
-            </a>
-
-            <!-- Mobile Toggle -->
-            <button class="navbar-toggler border-0 shadow-none px-2 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                <i class="fa-solid fa-bars fs-2 text-white"></i>
-            </button>
-
-            <!-- Navigation Items -->
-            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-                <ul class="navbar-nav gap-1 align-items-lg-center">
-                    <li class="nav-item"><a class="nav-link active" href="#home">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#about">Tentang</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#devotion">Devotion</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#events">Acara</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#cells">Cell Group</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#gallery">Galeri</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#faq">FAQ</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#prayer">Doa</a></li>
-
-                    @auth
-                        <li class="nav-item mt-2 mt-lg-0 ms-lg-2">
-                            <a class="btn btn-cyan-pill btn-sm rounded-pill px-3" href="/admin/dashboard">
-                                <i class="fa-solid fa-gauge-high me-1"></i> Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item mt-2 mt-lg-0">
-                            <form action="{{ route('logout') }}" method="POST" class="d-inline">
-                                @csrf
-                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3" title="Logout">
-                                    <i class="fa-solid fa-power-off"></i>
-                                </button>
-                            </form>
-                        </li>
-                    @else
-                        <li class="nav-item mt-3 mt-lg-0 ms-lg-2">
-                            <a class="btn btn-cyan-pill rounded-pill px-4 py-2" href="#join">
-                                Gabung Sekarang
-                            </a>
-                        </li>
-                    @endauth
-                </ul>
-            </div>
-        </div>
-    </nav>
+    @include('partials.navbar', ['active' => 'home', 'onHome' => true])
 
     <!-- SECTION 1: HERO (#home) (RICH NAVY WITH AMBIENT GLOW) -->
+    <main id="konten">
     <section id="home">
         <div class="container">
             <div class="row align-items-center g-5">
@@ -948,6 +937,12 @@
                         Tempat Nongkrong & Bertumbuh <br class="d-none d-md-block">
                         <span class="text-gradient-cyan">Paling Asik Buat Kamu!</span>
                     </h1>
+
+                    <div class="hero-service-info mb-4">
+                        <span><i class="fa-regular fa-clock text-info me-1"></i> Ibadah tiap <strong>Minggu, 12.00 WIB</strong></span>
+                        <span><i class="fa-solid fa-location-dot text-danger me-1"></i> GBI ERC Sawangan</span>
+                        <a href="#lokasi">Lihat lokasi <i class="fa-solid fa-arrow-down ms-1"></i></a>
+                    </div>
 
                     <p class="lead hero-lead mb-4 mx-auto mx-lg-0">
                         Komunitas anak muda SMP - SMA yang seru, positif, bebas dari pergaulan toxic, dan siap nemenin perjalanan imanmu bareng Kristus. Kamu tidak sendiri, mari bertumbuh bersama!
@@ -983,8 +978,8 @@
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="navy-card stat-item h-100">
-                        <div class="stat-number" style="color: #38BDF8;">9 Cool</div>
-                        <div class="small text-muted fw-semibold">Komunitas Sel Sebaya</div>
+                        <div class="stat-number" style="color: #38BDF8;">9 Fire Cell</div>
+                        <div class="small text-muted fw-semibold">Kelompok Sebaya</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
@@ -1032,7 +1027,7 @@
                         <h4 class="fw-bold mb-3" style="color: #F59E0B;">Misi Kami</h4>
                         <ul class="list-unstyled text-muted mb-0" style="line-height: 2;">
                             <li><i class="fa-solid fa-check text-success me-2"></i> Membangun gaya hidup doa, pujian, dan penyembahan yang intim.</li>
-                            <li><i class="fa-solid fa-check text-success me-2"></i> Memuridkan generasi muda melalui komunitas sel (Cool) yang hangat.</li>
+                            <li><i class="fa-solid fa-check text-success me-2"></i> Memuridkan generasi muda melalui Fire Cell (kelompok sel) yang hangat.</li>
                             <li><i class="fa-solid fa-check text-success me-2"></i> Melatih talenta dan kepemimpinan anak muda masa kini.</li>
                         </ul>
                     </div>
@@ -1202,7 +1197,7 @@
                             <div class="d-flex align-items-center gap-3 mb-3">
                                 <div class="rounded-3 p-2 text-center text-white" style="background: linear-gradient(135deg, #0284C7, #2563EB); min-width: 65px;">
                                     <span class="d-block fw-bold fs-4" style="line-height: 1;">{{ date('d', strtotime($event->event_date)) }}</span>
-                                    <span class="d-block small text-uppercase fw-bold" style="font-size: 0.70rem;">{{ date('M Y', strtotime($event->event_date)) }}</span>
+                                    <span class="d-block small text-uppercase fw-bold" style="font-size: 0.70rem;">{{ \Carbon\Carbon::parse($event->event_date)->locale('id')->translatedFormat('M Y') }}</span>
                                 </div>
                                 <div>
                                     <h5 class="fw-bold mb-1">{{ $event->title }}</h5>
@@ -1223,7 +1218,7 @@
                                 <div class="small text-muted mb-3">
                                     <i class="fa-solid fa-location-dot text-danger me-2"></i> {{ $event->location }}
                                 </div>
-                                <button type="button" class="btn btn-sm btn-cyan-pill w-100 fw-bold" onclick="openEventRegistration({{ $event->id }}, '{{ addslashes($event->title) }}', '{{ date('d M Y', strtotime($event->event_date)) }}', '{{ $event->time_formatted }} WIB', '{{ addslashes($event->location) }}')">
+                                <button type="button" class="btn btn-sm btn-cyan-pill w-100 fw-bold" onclick="openEventRegistration({{ $event->id }}, '{{ addslashes($event->title) }}', '{{ \Carbon\Carbon::parse($event->event_date)->locale('id')->translatedFormat('d M Y') }}', '{{ $event->time_formatted }} WIB', '{{ addslashes($event->location) }}')">
                                     <i class="fa-solid fa-ticket me-1"></i> Daftar & Dapatkan E-Tiket
                                 </button>
                             </div>
@@ -1248,12 +1243,12 @@
     <section id="cells">
         <div class="container">
             <div class="text-center section-header" data-aos="fade-up">
-                <span class="pill-badge pill-badge-cyan">Kelompok Sel</span>
+                <span class="pill-badge pill-badge-cyan">Fire Cell</span>
                 <h2 class="display-5 fw-bold mb-3">
-                    Komunitas Sel <span class="text-gradient-cyan">(Cool & Cell)</span>
+                    Komunitas Sel <span class="text-gradient-cyan">(Kelompok Sel)</span>
                 </h2>
                 <p class="text-muted mx-auto fs-5" style="max-width: 650px;">
-                    Penempatan Cell dibagi berdasarkan tahun kelahiran agar kamu bisa ngobrol dan bergaul dengan teman sebaya seumuranmu.
+                    Penempatan Fire Cell dibagi berdasarkan tahun kelahiran agar kamu bisa ngobrol dan bergaul dengan teman sebaya seumuranmu.
                 </p>
             </div>
 
@@ -1265,7 +1260,7 @@
                             <h4 class="fw-bold mb-1">Jadwal Pertemuan Terdekat</h4>
                             <p class="text-muted small mb-0">Yuk kumpul dan sharing santai bareng teman-teman!</p>
                         </div>
-                        <a href="#join" class="btn btn-outline-cyan btn-sm rounded-pill">Belum Tergabung Cell? Klik Di Sini</a>
+                        <a href="#join" class="btn btn-outline-cyan btn-sm rounded-pill">Belum Gabung Fire Cell? Klik Di Sini</a>
                     </div>
 
                     @foreach($cellSchedules as $index => $schedule)
@@ -1280,7 +1275,7 @@
                             <div class="d-flex align-items-center gap-3">
                                 <div class="text-center px-3 py-2 rounded-3" style="background: rgba(56, 189, 248, 0.12); min-width: 90px;">
                                     <span class="fw-bold d-block" style="color: {{ $color }}; font-size: 0.9rem;">{{ $hariFix }}</span>
-                                    <span class="small text-muted">{{ date('d M Y', strtotime($schedule->meeting_date)) }}</span>
+                                    <span class="small text-muted">{{ \Carbon\Carbon::parse($schedule->meeting_date)->locale('id')->translatedFormat('d M Y') }}</span>
                                 </div>
                                 <div>
                                     <h5 class="fw-bold mb-1">{{ $schedule->cell_group_name }}</h5>
@@ -1291,8 +1286,8 @@
                                 </div>
                             </div>
                             @if(!empty($schedule->leader_phone))
-                                <a href="https://wa.me/{{ preg_replace('/^0/', '62', $schedule->leader_phone) }}?text=Halo%20kak,%20aku%20mau%20tanya%20jadwal%20Cool%20{{ urlencode($schedule->cell_group_name) }}" target="_blank" class="btn btn-sm btn-outline-cyan rounded-pill px-4">
-                                    <i class="fa-brands fa-whatsapp text-success me-1"></i> Tanya Kakak Cell
+                                <a href="https://wa.me/{{ preg_replace('/^0/', '62', $schedule->leader_phone) }}?text=Halo%20kak,%20aku%20mau%20tanya%20jadwal%20Fire%20Cell%20{{ urlencode($schedule->cell_group_name) }}" target="_blank" class="btn btn-sm btn-outline-cyan rounded-pill px-4">
+                                    <i class="fa-brands fa-whatsapp text-success me-1"></i> Tanya Kakak Fire Cell
                                 </a>
                             @endif
                         </div>
@@ -1302,13 +1297,13 @@
 
             <!-- 9 Cell Groups Grid -->
             <div class="text-center mb-4 pt-3" data-aos="fade-up">
-                <h4 class="fw-bold mb-1">Daftar 9 Cool Group DOT</h4>
+                <h4 class="fw-bold mb-1">Daftar 9 Fire Cell DOT</h4>
                 <p class="text-muted small">Cari grup sesuai tahun kelahiranmu (klik salah satu untuk melihat info & galeri kegiatan):</p>
             </div>
 
             <div class="row g-3">
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="50">
-                    <div class="cell-group-chip" onclick="openCoolModal('jireh')" role="button" tabindex="0" title="Klik untuk info & galeri Cool Jireh">
+                    <div class="cell-group-chip" onclick="openCoolModal('jireh')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell Jireh">
                         <h5 class="fw-bold mb-1">Jireh</h5>
                         <span class="badge mb-2" style="background: rgba(56, 189, 248, 0.15); color: var(--cyan-electric);">Kelahiran 2007</span>
                         <p class="small fw-bold mb-0" style="color: var(--cyan-electric);">Ketua: Ka Keren</p>
@@ -1319,7 +1314,7 @@
                 </div>
 
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="100">
-                    <div class="cell-group-chip" onclick="openCoolModal('growing-generation')" role="button" tabindex="0" title="Klik untuk info & galeri Cool Growing Generation">
+                    <div class="cell-group-chip" onclick="openCoolModal('growing-generation')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell Growing Generation">
                         <h5 class="fw-bold mb-1">Growing Generation</h5>
                         <span class="badge mb-2" style="background: rgba(56, 189, 248, 0.15); color: var(--cyan-electric);">Kelahiran 2008</span>
                         <p class="small fw-bold mb-0" style="color: var(--cyan-electric);">Ketua: Ka Kayla</p>
@@ -1330,7 +1325,7 @@
                 </div>
 
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="150">
-                    <div class="cell-group-chip" onclick="openCoolModal('the-lions')" role="button" tabindex="0" title="Klik untuk info & galeri Cool The Lions">
+                    <div class="cell-group-chip" onclick="openCoolModal('the-lions')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell The Lions">
                         <h5 class="fw-bold mb-1">The Lions</h5>
                         <span class="badge mb-2" style="background: rgba(245, 158, 11, 0.15); color: var(--amber-gold);">Kelahiran 2009</span>
                         <p class="small fw-bold mb-0" style="color: var(--amber-gold);">Ketua: Ka Jayden</p>
@@ -1341,7 +1336,7 @@
                 </div>
 
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="200">
-                    <div class="cell-group-chip" onclick="openCoolModal('posteros-shine')" role="button" tabindex="0" title="Klik untuk info & galeri Cool Posteros Shine (Gen 1)">
+                    <div class="cell-group-chip" onclick="openCoolModal('posteros-shine')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell Posteros Shine (Gen 1)">
                         <h5 class="fw-bold mb-1">Posteros Shine (Gen 1)</h5>
                         <span class="badge mb-2" style="background: rgba(56, 189, 248, 0.15); color: var(--cyan-electric);">Kelahiran 2010 - 2011</span>
                         <p class="small fw-bold mb-0" style="color: var(--cyan-electric);">Ketua: Ka Melfi</p>
@@ -1352,7 +1347,7 @@
                 </div>
 
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="250">
-                    <div class="cell-group-chip" onclick="openCoolModal('awesome')" role="button" tabindex="0" title="Klik untuk info & galeri Cool Awesome (Gen 2)">
+                    <div class="cell-group-chip" onclick="openCoolModal('awesome')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell Awesome (Gen 2)">
                         <h5 class="fw-bold mb-1">Awesome (Gen 2)</h5>
                         <span class="badge mb-2" style="background: rgba(56, 189, 248, 0.15); color: var(--cyan-electric);">Kelahiran 2010 - 2011</span>
                         <p class="small fw-bold mb-0" style="color: var(--cyan-electric);">Ketua: Ka Valen</p>
@@ -1363,7 +1358,7 @@
                 </div>
 
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="300">
-                    <div class="cell-group-chip" onclick="openCoolModal('the-miracle')" role="button" tabindex="0" title="Klik untuk info & galeri Cool The Miracle (Gen 3)">
+                    <div class="cell-group-chip" onclick="openCoolModal('the-miracle')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell The Miracle (Gen 3)">
                         <h5 class="fw-bold mb-1">The Miracle (Gen 3)</h5>
                         <span class="badge mb-2" style="background: rgba(245, 158, 11, 0.15); color: var(--amber-gold);">Kelahiran 2010 - 2011</span>
                         <p class="small fw-bold mb-0" style="color: var(--amber-gold);">Ketua: Ka Matias</p>
@@ -1374,7 +1369,7 @@
                 </div>
 
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="350">
-                    <div class="cell-group-chip" onclick="openCoolModal('everlasting-joy')" role="button" tabindex="0" title="Klik untuk info & galeri Cool Everlasting Joy (Gen 4)">
+                    <div class="cell-group-chip" onclick="openCoolModal('everlasting-joy')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell Everlasting Joy (Gen 4)">
                         <h5 class="fw-bold mb-1">Everlasting Joy (Gen 4)</h5>
                         <span class="badge mb-2" style="background: rgba(56, 189, 248, 0.15); color: var(--cyan-electric);">Kelahiran 2010 - 2011</span>
                         <p class="small fw-bold mb-0" style="color: var(--cyan-electric);">Ketua: Ka Esther</p>
@@ -1385,7 +1380,7 @@
                 </div>
 
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="400">
-                    <div class="cell-group-chip" onclick="openCoolModal('hoshiah-zion')" role="button" tabindex="0" title="Klik untuk info & galeri Cool Hoshiah Zion">
+                    <div class="cell-group-chip" onclick="openCoolModal('hoshiah-zion')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell Hoshiah Zion">
                         <h5 class="fw-bold mb-1">Hoshiah Zion</h5>
                         <span class="badge mb-2" style="background: rgba(56, 189, 248, 0.15); color: var(--cyan-electric);">Kelahiran 2012</span>
                         <p class="small fw-bold mb-0" style="color: var(--cyan-electric);">Ketua: Ka Dyto</p>
@@ -1396,7 +1391,7 @@
                 </div>
 
                 <div class="col-6 col-md-4 col-lg-4" data-aos="fade-up" data-aos-delay="450">
-                    <div class="cell-group-chip" onclick="openCoolModal('salvation')" role="button" tabindex="0" title="Klik untuk info & galeri Cool Salvation">
+                    <div class="cell-group-chip" onclick="openCoolModal('salvation')" role="button" tabindex="0" title="Klik untuk info & galeri Fire Cell Salvation">
                         <h5 class="fw-bold mb-1">Salvation</h5>
                         <span class="badge mb-2" style="background: rgba(245, 158, 11, 0.15); color: var(--amber-gold);">Kelahiran 2012 - 2013</span>
                         <p class="small fw-bold mb-0" style="color: var(--amber-gold);">Ketua: Ka Maureen</p>
@@ -1409,7 +1404,7 @@
 
             <div class="text-center mt-5" data-aos="fade-up">
                 <a href="#join" class="btn btn-cyan-pill py-3 px-5 fs-6">
-                    <i class="fa-solid fa-users-viewfinder me-2"></i> Daftar Masuk Cell Group
+                    <i class="fa-solid fa-users-viewfinder me-2"></i> Daftar Masuk Fire Cell
                 </a>
             </div>
         </div>
@@ -1458,7 +1453,7 @@
     <section id="faq">
         <div class="container">
             <div class="row g-5 align-items-center mb-5 pb-3">
-                <div class="col-lg-6" data-aos="fade-right">
+                <div class="col-lg-6" data-aos="fade-right" id="lokasi" style="scroll-margin-top: 90px;">
                     <span class="pill-badge pill-badge-cyan mb-3">Waktu & Tempat</span>
                     <h3 class="display-6 fw-bold mb-4">
                         Jadwal & Lokasi <span class="text-gradient-cyan">Ibadah Raya</span>
@@ -1488,6 +1483,7 @@
                 <div class="col-lg-6" data-aos="fade-left">
                     <div class="navy-card p-2 rounded-4 overflow-hidden">
                         <iframe 
+                            title="Peta lokasi GBI ERC Sawangan"
                             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3964.9078405950004!2d106.74111851139088!3d-6.405873162625553!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69e895a4248df7%3A0x2c11ce4bbad8f048!2sGbi%20Sawangan!5e0!3m2!1sid!2sid!4v1775558282012!5m2!1sid!2sid"
                             width="100%" 
                             height="360" 
@@ -1514,57 +1510,20 @@
 
                 <div class="col-lg-7" data-aos="fade-left">
                     <div class="accordion" id="faqAccordion">
+                        @foreach ($faqs as $i => $faq)
                         <div class="accordion-item">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1" aria-expanded="true">
-                                    Pakai pakaian apa untuk ibadah Teens?
+                            <h3 class="accordion-header">
+                                <button class="accordion-button {{ $i === 0 ? '' : 'collapsed' }}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ $i + 1 }}" aria-expanded="{{ $i === 0 ? 'true' : 'false' }}">
+                                    {{ $faq['q'] }}
                                 </button>
-                            </h2>
-                            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                            </h3>
+                            <div id="faq{{ $i + 1 }}" class="accordion-collapse collapse {{ $i === 0 ? 'show' : '' }}" data-bs-parent="#faqAccordion">
                                 <div class="accordion-body">
-                                    Bebas, rapi, dan sopan. Kebanyakan dari kami memakai kaos santai, flannel, hoodie, atau kemeja kasual dengan celana panjang dan sneakers. Yang terpenting kamu merasa nyaman!
+                                    {{ $faq['a'] }}
                                 </div>
                             </div>
                         </div>
-
-                        <div class="accordion-item">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2" aria-expanded="false">
-                                    Kalau datang sendirian canggung nggak ya?
-                                </button>
-                            </h2>
-                            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                <div class="accordion-body">
-                                    Sama sekali tidak! Tim penyambut tamu (usher) kami akan langsung menyambutmu di pintu, membantu mencarikan tempat duduk, dan mengenalkan ke teman-teman seumuranmu.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3" aria-expanded="false">
-                                    Batas usia Teens di DOT berapa tahun?
-                                </button>
-                            </h2>
-                            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                <div class="accordion-body">
-                                    Ibadah ini dikhususkan untuk anak usia SMP hingga SMA (rentang 12 sampai 18 tahun).
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="accordion-item">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4" aria-expanded="false">
-                                    Apa bedanya Ibadah Raya dan Cell Group?
-                                </button>
-                            </h2>
-                            <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                <div class="accordion-body">
-                                    Ibadah Raya adalah perayaan ibadah bersama seluruh jemaat Teens di hari Minggu. Sedangkan Cell Group adalah kelompok kecil sebaya yang bertemu mingguan untuk diskusi santai, makan bersama, dan saling mendoakan.
-                                </div>
-                            </div>
-                        </div>
+                        @endforeach
                     </div>
                 </div>
             </div>
@@ -1629,6 +1588,7 @@
                 <div class="col-lg-8" data-aos="fade-up" data-aos-delay="100">
                     @if($isJoinFormActive == '1')
                         <div class="navy-card p-4 p-md-5">
+                            @include('partials.form-errors')
                             <form action="{{ route('join.submit') }}" method="POST">
                                 @csrf
                                 <div class="row g-4 text-start">
@@ -1652,8 +1612,8 @@
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="text-ice small fw-bold mb-1">Tanggal Lahir *</label>
-                                        <input type="date" name="birth_date" class="form-control form-control-youth" required>
+                                        <label for="joinBirthDate" class="text-ice small fw-bold mb-1">Tanggal Lahir *</label>
+                                        <input type="date" name="birth_date" id="joinBirthDate" class="form-control form-control-youth" required>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="text-ice small fw-bold mb-1">Email</label>
@@ -1696,8 +1656,12 @@
                                         <input type="text" name="school" class="form-control form-control-youth" placeholder="Asal SMP / SMA">
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="text-ice small fw-bold mb-1">Sudah Gabung Cell/Cool?</label>
+                                        <label class="text-ice small fw-bold mb-1">Sudah Gabung Fire Cell?</label>
                                         <input type="text" name="fire_cell" class="form-control form-control-youth" placeholder="Kosongkan jika belum ada">
+                                    </div>
+
+                                    <div class="col-12 mt-4">
+                                        @include('partials.join-consent', ['id' => 'joinConsentHome'])
                                     </div>
 
                                     <div class="col-12 mt-4 text-center">
@@ -1774,19 +1738,21 @@
         </div>
     </div>
 
+    </main>
+
     <!-- FLOATING TWIBBON BUTTON (MIRIP BUTTON WHATSAPP) -->
-    <a href="/twibbon" class="floating-twibbon" title="Foto Twibbon Resmi DOT">
+    <a href="/twibbon" class="floating-twibbon fab-deferred" title="Foto Twibbon Resmi DOT" aria-label="Foto Twibbon Resmi DOT">
         <i class="fa-solid fa-camera-retro"></i>
         <span class="floating-twibbon-badge">Twibbon</span>
     </a>
 
     <!-- FLOATING WHATSAPP BUTTON -->
-    <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20mau%20tanya%20info%20ibadah%20DOT%20Teens%20dong!" target="_blank" class="floating-wa" title="Tanya Kami di WhatsApp">
+    <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20mau%20tanya%20info%20ibadah%20DOT%20Teens%20dong!" target="_blank" rel="noopener" class="floating-wa" title="Tanya Kami di WhatsApp" aria-label="Tanya kami di WhatsApp">
         <i class="fa-brands fa-whatsapp"></i>
     </a>
 
     <!-- BACK TO TOP BUTTON -->
-    <a href="#home" id="backToTop" class="back-to-top" title="Kembali ke atas">
+    <a href="#home" id="backToTop" class="back-to-top" title="Kembali ke atas" aria-label="Kembali ke atas">
         <i class="fa-solid fa-arrow-up"></i>
     </a>
 
@@ -1819,8 +1785,10 @@
                         <li><a href="#about">Tentang DOT</a></li>
                         <li><a href="#devotion">Morning Devotion</a></li>
                         <li><a href="#events">Kegiatan</a></li>
-                        <li><a href="#cells">Cell Group</a></li>
+                        <li><a href="#cells">Fire Cell</a></li>
                         <li><a href="#gallery">Galeri</a></li>
+                        <li><a href="/orang-tua">Untuk Orang Tua</a></li>
+                        <li><a href="/privasi">Kebijakan Privasi</a></li>
                     </ul>
                 </div>
 
@@ -1887,7 +1855,7 @@
             }
         @endphp
 
-        <div id="floatingEventPill" class="position-fixed bottom-0 start-0 m-3 z-3" style="cursor: pointer; max-width: calc(100vw - 30px);" onclick="openUpcomingPopup()">
+        <div id="floatingEventPill" class="position-fixed bottom-0 start-0 m-3 z-3 fab-deferred" style="cursor: pointer; max-width: calc(100vw - 100px);" onclick="openUpcomingPopup()" role="button" tabindex="0" aria-label="Info dan tiket {{ $featuredEvent->title }}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUpcomingPopup();}">
             <div class="badge rounded-pill p-2 pe-3 d-flex align-items-center gap-2 shadow-lg" style="background: rgba(17, 34, 64, 0.95); border: 1px solid var(--cyan-electric); backdrop-filter: blur(10px); max-width: 100%;">
                 @if($bannerImage)
                     <img src="{{ $bannerImage }}" alt="Banner" class="rounded-circle flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover; border: 2px solid var(--cyan-electric);">
@@ -1896,7 +1864,7 @@
                 @endif
                 <div class="text-start text-truncate" style="max-width: 240px;">
                     <div class="text-white fw-bold text-truncate" style="font-size: 12px;">{{ $featuredEvent->title }}</div>
-                    <div class="small text-info text-truncate" style="font-size: 10px;"><i class="fa-regular fa-calendar me-1"></i>{{ date('d M Y', strtotime($featuredEvent->event_date)) }} &bull; Klik untuk Info & Tiket</div>
+                    <div class="small text-info text-truncate" style="font-size: 10px;"><i class="fa-regular fa-calendar me-1"></i>{{ \Carbon\Carbon::parse($featuredEvent->event_date)->locale('id')->translatedFormat('d M Y') }} &bull; Klik untuk Info & Tiket</div>
                 </div>
             </div>
         </div>
@@ -1909,16 +1877,16 @@
                     <!-- BANNER POSTER EVENT RESMI -->
                     @if($bannerImage)
                         <div class="position-relative overflow-hidden text-center" style="background: #060D18;">
-                            <img src="{{ $bannerImage }}" alt="{{ $featuredEvent->title }} Banner" class="w-100" style="max-height: clamp(200px, 35vh, 320px); object-fit: cover; object-position: center 15%; display: block; cursor: pointer;" onclick="openLightbox('{{ $bannerImage }}', 'Poster Resmi {{ addslashes($featuredEvent->title) }}', true)" title="Klik untuk melihat poster penuh">
+                            <img src="{{ $bannerImage }}" alt="{{ $featuredEvent->title }} Banner" class="w-100" style="max-height: clamp(150px, 28vh, 320px); object-fit: cover; object-position: center 15%; display: block; cursor: pointer;" onclick="openLightbox('{{ $bannerImage }}', 'Poster Resmi {{ addslashes($featuredEvent->title) }}', true)" title="Klik untuk melihat poster penuh">
                             
                             <!-- Gradient Fade Overlay -->
                             <div class="position-absolute start-0 end-0 bottom-0" style="height: 100px; background: linear-gradient(to top, #112240 15%, rgba(17, 34, 64, 0.7) 60%, transparent 100%); pointer-events: none;"></div>
                             
-                            <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 shadow" data-bs-dismiss="modal" aria-label="Close" style="background-color: rgba(10, 22, 40, 0.75); border: 1px solid rgba(255,255,255,0.25); padding: 8px; border-radius: 50%; z-index: 10;"></button>
+                            <button type="button" class="position-absolute top-0 end-0 m-3 shadow d-flex align-items-center justify-content-center text-white" data-bs-dismiss="modal" aria-label="Tutup" style="background-color: rgba(10, 22, 40, 0.92); border: 2px solid rgba(255,255,255,0.85); border-radius: 50%; z-index: 10; width: 40px; height: 40px; font-size: 18px;"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
 
                             <div class="position-absolute bottom-0 start-0 m-3 z-1">
                                 <span class="badge rounded-pill px-3 py-1 fw-bold text-uppercase" style="background: linear-gradient(135deg, #F59E0B, #EF4444); color: #FFFFFF; font-size: 11px; letter-spacing: 1px; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.5);">
-                                    <i class="fa-solid fa-fire me-1 text-white"></i> Special Upcoming Event
+                                    <i class="fa-solid fa-fire me-1 text-white"></i> Acara Spesial
                                 </span>
                             </div>
 
@@ -1931,9 +1899,9 @@
                     <!-- Content Details -->
                     <div class="position-relative text-center px-4 pt-{{ $bannerImage ? '2' : '5' }} pb-4">
                         @if(!$bannerImage)
-                            <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+                            <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Tutup" style="opacity: 1;"></button>
                             <span class="badge rounded-pill px-3 py-2 fw-bold text-uppercase mb-3" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.25)); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.5); font-size: 11px; letter-spacing: 1px;">
-                                <i class="fa-solid fa-fire text-warning me-1"></i> Special Upcoming Event
+                                <i class="fa-solid fa-fire text-warning me-1"></i> Acara Spesial
                             </span>
                         @endif
 
@@ -1954,7 +1922,7 @@
                                 <div>
                                     <div class="small text-muted" style="font-size: 11px;">TANGGAL & WAKTU</div>
                                     <div class="fw-bold text-white" style="font-size: 14px;">
-                                        {{ date('l, d F Y', strtotime($featuredEvent->event_date)) }} &bull; {{ $featuredEvent->time_formatted }} WIB
+                                        {{ \Carbon\Carbon::parse($featuredEvent->event_date)->locale('id')->translatedFormat('l, d F Y') }} &bull; {{ $featuredEvent->time_formatted }} WIB
                                     </div>
                                 </div>
                             </div>
@@ -1977,7 +1945,7 @@
 
                         <!-- Tombol CTA -->
                         <div class="d-flex flex-column gap-2">
-                            <button type="button" class="btn py-3 fw-bold rounded-pill text-white shadow-lg" style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%); font-size: 15px;" onclick="openEventRegistration({{ $featuredEvent->id }}, '{{ addslashes($featuredEvent->title) }}', '{{ date('d M Y', strtotime($featuredEvent->event_date)) }}', '{{ $featuredEvent->time_formatted }} WIB', '{{ addslashes($featuredEvent->location) }}')">
+                            <button type="button" class="btn py-3 fw-bold rounded-pill text-white shadow-lg" style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%); font-size: 15px;" onclick="openEventRegistration({{ $featuredEvent->id }}, '{{ addslashes($featuredEvent->title) }}', '{{ \Carbon\Carbon::parse($featuredEvent->event_date)->locale('id')->translatedFormat('d M Y') }}', '{{ $featuredEvent->time_formatted }} WIB', '{{ addslashes($featuredEvent->location) }}')">
                                 <i class="fa-solid fa-ticket me-2"></i> Daftar Sekarang (Dapatkan E-Tiket & QR)
                             </button>
                             <button type="button" class="btn btn-link text-secondary text-decoration-none small" data-bs-dismiss="modal">
@@ -2051,8 +2019,8 @@
                         </div>
 
                         <div class="mb-4">
-                            <label class="event-form-label">Asal Sekolah / Cool / Gereja</label>
-                            <input type="text" name="origin" id="regOrigin" class="form-control event-form-control" placeholder="cth: SMPN 1 Sawangan / Cool 2009">
+                            <label class="event-form-label">Asal Sekolah / Fire Cell / Gereja</label>
+                            <input type="text" name="origin" id="regOrigin" class="form-control event-form-control" placeholder="cth: SMPN 1 Sawangan / Fire Cell The Lions">
                         </div>
 
                         <button type="submit" id="btnSubmitReg" class="btn w-100 py-3 fw-bold rounded-pill text-white shadow-lg" style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%); font-size: 15.5px; border: none;">
@@ -2152,7 +2120,7 @@
                             Kelahiran 2007
                         </span>
                         <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-2.5 py-1 rounded-pill" style="font-size: 11px;">
-                            <i class="fa-solid fa-users me-1"></i> Komunitas Sel DOT
+                            <i class="fa-solid fa-users me-1"></i> Fire Cell DOT
                         </span>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -2162,7 +2130,7 @@
                 <div class="modal-body p-4">
                     <!-- COOL TITLE & MOTTO -->
                     <div class="mb-4 text-center text-sm-start">
-                        <h2 id="coolModalTitle" class="display-6 fw-bold text-white mb-2">Nama Cool</h2>
+                        <h2 id="coolModalTitle" class="display-6 fw-bold text-white mb-2">Nama Fire Cell</h2>
                         <p id="coolModalMotto" class="text-ice mb-0" style="font-size: 0.98rem; line-height: 1.6;"></p>
                     </div>
 
@@ -2170,7 +2138,7 @@
                     <div class="rounded-4 p-3 p-md-4 mb-4" style="background: rgba(18, 35, 63, 0.7); border: 1px solid var(--navy-border);">
                         <div class="d-flex flex-column flex-sm-row align-items-center gap-3 text-center text-sm-start">
                             <div class="position-relative">
-                                <img id="coolModalLeaderAvatar" src="" alt="Ketua Cool" class="rounded-circle shadow" style="width: 76px; height: 76px; object-fit: cover; border: 3px solid var(--cyan-electric); background: #0A1628;">
+                                <img id="coolModalLeaderAvatar" src="" alt="Ketua Fire Cell" class="rounded-circle shadow" style="width: 76px; height: 76px; object-fit: cover; border: 3px solid var(--cyan-electric); background: #0A1628;">
                                 <span class="position-absolute bottom-0 end-0 bg-success border border-dark rounded-circle" title="Aktif melayani" style="width: 16px; height: 16px;"></span>
                             </div>
                             <div class="flex-grow-1">
@@ -2178,7 +2146,7 @@
                                     <i class="fa-solid fa-crown me-1"></i> KETUA COOL
                                 </span>
                                 <h4 id="coolModalLeaderName" class="fw-bold text-white mb-1">Nama Ketua</h4>
-                                <p id="coolModalLeaderDesc" class="small text-muted mb-0">Siap mendampingi dan menyambut kamu bertumbuh bersama di Cool ini!</p>
+                                <p id="coolModalLeaderDesc" class="small text-muted mb-0">Siap mendampingi dan menyambut kamu bertumbuh bersama di Fire Cell ini!</p>
                             </div>
                             <div>
                                 <a id="coolModalLeaderWa" href="#" target="_blank" class="btn btn-sm btn-outline-cyan rounded-pill px-3 py-2 text-nowrap">
@@ -2192,7 +2160,7 @@
                     <div>
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <h5 class="fw-bold text-white mb-0">
-                                <i class="fa-solid fa-camera-retro text-info me-2"></i> Galeri Kegiatan Cool
+                                <i class="fa-solid fa-camera-retro text-info me-2"></i> Galeri Kegiatan Fire Cell
                             </h5>
                             <span class="small text-muted">Klik foto untuk perbesar</span>
                         </div>
@@ -2213,7 +2181,7 @@
                             Tutup
                         </button>
                         <button type="button" class="btn btn-cyan-pill btn-sm rounded-pill px-4" onclick="joinThisCool()">
-                            <i class="fa-solid fa-user-plus me-1"></i> Gabung Cool Ini
+                            <i class="fa-solid fa-user-plus me-1"></i> Gabung Fire Cell Ini
                         </button>
                     </div>
                 </div>
@@ -2279,10 +2247,21 @@
             @if(isset($featuredEvent) && $featuredEvent)
                 const popupSeen = sessionStorage.getItem('dot_event_popup_seen');
                 if (!popupSeen && upcomingModalInstance) {
-                    setTimeout(() => {
-                        upcomingModalInstance.show();
+                    const showPopup = () => {
+                        if (sessionStorage.getItem('dot_event_popup_seen')) return;
                         sessionStorage.setItem('dot_event_popup_seen', 'true');
-                    }, 800);
+                        upcomingModalInstance.show();
+                    };
+                    if (window.matchMedia('(max-width: 767.98px)').matches) {
+                        // Di HP popup menutupi seluruh layar: tunggu sampai pengunjung sudah melewati hero
+                        const heroEl = document.getElementById('home');
+                        const popupObserver = new IntersectionObserver((entries) => {
+                            if (!entries[0].isIntersecting) { popupObserver.disconnect(); showPopup(); }
+                        }, { threshold: 0 });
+                        if (heroEl) popupObserver.observe(heroEl);
+                    } else {
+                        setTimeout(showPopup, 800);
+                    }
                 }
             @endif
 
@@ -2299,7 +2278,7 @@
                 });
             });
 
-            const navLinks = document.querySelectorAll('#navbarMain .nav-link, #navbarMain .btn, .footer-links a');
+            const navLinks = document.querySelectorAll('#navbarMain .nav-link, #navbarMain .dot-nav-cta, .footer-links a');
             const navbarCollapse = document.getElementById('navbarNav');
             
             navLinks.forEach(link => {
@@ -2638,7 +2617,7 @@
                 isNavigatingToRegister = false;
                 openedFromUpcomingModal = false;
                 @if(isset($featuredEvent) && $featuredEvent)
-                    openEventRegistration({{ $featuredEvent->id }}, '{{ addslashes($featuredEvent->title) }}', '{{ date('d M Y', strtotime($featuredEvent->event_date)) }}', '{{ $featuredEvent->time_formatted }} WIB', '{{ addslashes($featuredEvent->location) }}');
+                    openEventRegistration({{ $featuredEvent->id }}, '{{ addslashes($featuredEvent->title) }}', '{{ \Carbon\Carbon::parse($featuredEvent->event_date)->locale('id')->translatedFormat('d M Y') }}', '{{ $featuredEvent->time_formatted }} WIB', '{{ addslashes($featuredEvent->location) }}');
                 @endif
             }, 300);
         }
@@ -2652,11 +2631,11 @@
                 avatar: 'https://ui-avatars.com/api/?name=Keren&background=0284C7&color=ffffff&size=200&bold=true',
                 desc: 'Kakak pembimbing yang hangat dan siap menemani langkahmu bertumbuh serta berakar kuat di dalam Tuhan.',
                 motto: '“Jehovah Jireh - Tuhan yang selalu mencukupi dan menyediakan yang terbaik dalam setiap musim hidup kita.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Keren,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20Jireh%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Keren,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20Jireh%20dong!',
                 photos: [
-                    { src: '{{ asset("uploads/gallery/1776736617.jpg") }}', caption: 'Sharing Firman & Diskusi Santai Cool Jireh' },
+                    { src: '{{ asset("uploads/gallery/1776736617.jpg") }}', caption: 'Sharing Firman & Diskusi Santai Fire Cell Jireh' },
                     { src: '{{ asset("uploads/gallery/1776846904.jpg") }}', caption: 'Makan Bareng & Fellowship Penuh Sukacita' },
-                    { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Kebersamaan & Foto Seru Bareng Cool Jireh' },
+                    { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Kebersamaan & Foto Seru Bareng Fire Cell Jireh' },
                     { src: '{{ asset("images/ibadah.jpeg") }}', caption: 'Ibadah & Praise Worship Bersama' }
                 ]
             },
@@ -2667,12 +2646,12 @@
                 avatar: 'https://ui-avatars.com/api/?name=Kayla&background=38BDF8&color=0A1628&size=200&bold=true',
                 desc: 'Hangat, suportif, dan selalu terbuka menyambut teman-teman baru yang rindu bertumbuh dan berbuah lebat.',
                 motto: '“Generasi muda yang bertumbuh dalam karakter Kristus dan siap menjadi teladan bagi sesama.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Kayla,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20Growing%20Generation%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Kayla,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20Growing%20Generation%20dong!',
                 photos: [
-                    { src: '{{ asset("uploads/gallery/1776736607.jpg") }}', caption: 'Ice Breaking & Games Seru di Cool Growing Generation' },
+                    { src: '{{ asset("uploads/gallery/1776736607.jpg") }}', caption: 'Ice Breaking & Games Seru di Fire Cell Growing Generation' },
                     { src: '{{ asset("uploads/gallery/1776846879.jpg") }}', caption: 'Saat Teduh & Saling Mendoakan Bareng' },
                     { src: '{{ asset("uploads/gallery/1776736574.jpg") }}', caption: 'Ibadah Raya & Kebersamaan DOT Teens' },
-                    { src: '{{ asset("images/1.jpg") }}', caption: 'Hangout Asik Setelah Cool' }
+                    { src: '{{ asset("images/1.jpg") }}', caption: 'Hangout Asik Setelah Fire Cell' }
                 ]
             },
             'the-lions': {
@@ -2682,7 +2661,7 @@
                 avatar: 'https://ui-avatars.com/api/?name=Jayden&background=F59E0B&color=ffffff&size=200&bold=true',
                 desc: 'Penuh energi, solid, dan selalu siap membakar semangat iman teman-teman sebayanya.',
                 motto: '“Berani dan teguh seperti singa Yehezkiel, tidak mudah goyah di tengah arus pergaulan zaman now.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Jayden,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20The%20Lions%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Jayden,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20The%20Lions%20dong!',
                 photos: [
                     { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Momen Solidaritas & Kompaknya The Lions' },
                     { src: '{{ asset("uploads/gallery/1776736617.jpg") }}', caption: 'Diskusi Firman Tuhan yang Relevan Buat Anak Muda' },
@@ -2697,7 +2676,7 @@
                 avatar: 'https://ui-avatars.com/api/?name=Melfi&background=0284C7&color=ffffff&size=200&bold=true',
                 desc: 'Penuh perhatian dan kehangatan, tempat sharing cerita yang aman dan saling menguatkan.',
                 motto: '“Generasi penerus yang bersinar terang memancarkan kasih Kristus di sekolah dan lingkungan keluarga.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Melfi,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20Posteros%20Shine%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Melfi,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20Posteros%20Shine%20dong!',
                 photos: [
                     { src: '{{ asset("uploads/gallery/1776736574.jpg") }}', caption: 'Semangat Pujian & Penyembahan Posteros Shine' },
                     { src: '{{ asset("uploads/gallery/1776736607.jpg") }}', caption: 'Games Kebersamaan & Tertawa Lepas' },
@@ -2712,10 +2691,10 @@
                 avatar: 'https://ui-avatars.com/api/?name=Valen&background=8B5CF6&color=ffffff&size=200&bold=true',
                 desc: 'Seru, kreatif, dan asik banget buat kamu yang suka sharing santai dan belajar firman Tuhan dengan cara seru.',
                 motto: '“Awesome in God! Menjalani masa remaja yang luar biasa bersama sahabat sejati di dalam Tuhan.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Valen,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20Awesome%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Valen,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20Awesome%20dong!',
                 photos: [
-                    { src: '{{ asset("uploads/gallery/1776846904.jpg") }}', caption: 'Keseruan Hangout & Sharing Cool Awesome' },
-                    { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Pose Kompak Sahabat Sejati Cool Awesome' },
+                    { src: '{{ asset("uploads/gallery/1776846904.jpg") }}', caption: 'Keseruan Hangout & Sharing Fire Cell Awesome' },
+                    { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Pose Kompak Sahabat Sejati Fire Cell Awesome' },
                     { src: '{{ asset("uploads/gallery/1776736617.jpg") }}', caption: 'Belajar Firman Tuhan dengan Cara Menyenangkan' },
                     { src: '{{ asset("images/1.jpg") }}', caption: 'Momen Komunitas yang Hangat' }
                 ]
@@ -2727,7 +2706,7 @@
                 avatar: 'https://ui-avatars.com/api/?name=Matias&background=F59E0B&color=ffffff&size=200&bold=true',
                 desc: 'Teman bertumbuh yang suportif, selalu siap mendengarkan dan saling mendoakan kebutuhan teman-teman.',
                 motto: '“Setiap hari adalah mukjizat, dan kita dipanggil untuk menjadi berkat nyata bagi sesama.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Matias,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20The%20Miracle%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Matias,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20The%20Miracle%20dong!',
                 photos: [
                     { src: '{{ asset("uploads/gallery/1776846879.jpg") }}', caption: 'Waktu Bersaat Teduh & Berdoa Khusyuk' },
                     { src: '{{ asset("uploads/gallery/1776736574.jpg") }}', caption: 'Ibadah Gabungan di Main Sanctuary' },
@@ -2742,11 +2721,11 @@
                 avatar: 'https://ui-avatars.com/api/?name=Esther&background=EC4899&color=ffffff&size=200&bold=true',
                 desc: 'Ceria, hangat, dan selalu penuh senyuman yang menyegarkan suasana kumpul persekutuan.',
                 motto: '“Sukacita dari Tuhan adalah kekuatan kita yang tak pernah pudar oleh situasi apa pun.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Esther,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20Everlasting%20Joy%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Esther,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20Everlasting%20Joy%20dong!',
                 photos: [
                     { src: '{{ asset("uploads/gallery/1776736617.jpg") }}', caption: 'Lingkaran Kasih & Saling Menguatkan' },
                     { src: '{{ asset("uploads/gallery/1776846904.jpg") }}', caption: 'Momen Manis Kebersamaan & Makan Sore' },
-                    { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Senyum Ceria Anggota Cool Everlasting Joy' },
+                    { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Senyum Ceria Anggota Fire Cell Everlasting Joy' },
                     { src: '{{ asset("images/ibadah.jpeg") }}', caption: 'Menyembah Bersama di Hadirat-Nya' }
                 ]
             },
@@ -2757,7 +2736,7 @@
                 avatar: '{{ asset("images/dyto.jpeg") }}',
                 desc: 'Aktif, bersemangat tinggi, dan selalu mengajak adik-adik jemaat baru untuk merasa seperti di rumah sendiri.',
                 motto: '“Hosana! Keselamatan dan kemuliaan bagi Tuhan, generasi muda pembawa pujian sejati.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Dyto,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20Hoshiah%20Zion%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Dyto,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20Hoshiah%20Zion%20dong!',
                 photos: [
                     { src: '{{ asset("uploads/gallery/1776736607.jpg") }}', caption: 'Keseruan Aktivitas & Games Hoshiah Zion' },
                     { src: '{{ asset("uploads/gallery/1776846879.jpg") }}', caption: 'Saling Menopang dalam Pokok Doa' },
@@ -2772,9 +2751,9 @@
                 avatar: 'https://ui-avatars.com/api/?name=Maureen&background=F59E0B&color=ffffff&size=200&bold=true',
                 desc: 'Penuh perhatian dan keibuan bagi adik-adik awal SMP agar merasa nyaman, terlindungi, dan bergaul positif.',
                 motto: '“Teguh dalam keselamatan Kristus, melangkah dengan percaya diri menyongsong masa depan.”',
-                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Maureen,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Cool%20Salvation%20dong!',
+                wa: 'https://wa.me/6285173280626?text=Halo%20Ka%20Maureen,%20aku%20mau%20tanya%20info%20dan%20jadwal%20kumpul%20Fire%20Cell%20Salvation%20dong!',
                 photos: [
-                    { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Keluarga Baru Adik-adik Cool Salvation' },
+                    { src: '{{ asset("uploads/gallery/1776846921.jpg") }}', caption: 'Keluarga Baru Adik-adik Fire Cell Salvation' },
                     { src: '{{ asset("uploads/gallery/1776736617.jpg") }}', caption: 'Mendengarkan Firman dengan Rasa Ingin Tahu' },
                     { src: '{{ asset("uploads/gallery/1776846904.jpg") }}', caption: 'Sesi Fellowship & Snack Time yang Seru' },
                     { src: '{{ asset("images/drn.jpeg") }}', caption: 'Menghadiri Acara Spesial DOT' }
@@ -2876,6 +2855,16 @@
                 prompt('Salin ayat berikut:', text);
             }
         }
+    </script>
+    <script>
+        // Tombol melayang sekunder (event & twibbon) muncul setelah hero terlewati
+        (() => {
+            const heroEl = document.getElementById('home');
+            if (!heroEl || !('IntersectionObserver' in window)) { document.body.classList.remove('hero-in-view'); return; }
+            new IntersectionObserver((entries) => {
+                document.body.classList.toggle('hero-in-view', entries[0].isIntersecting);
+            }, { threshold: 0.35 }).observe(heroEl);
+        })();
     </script>
 </body>
 </html>

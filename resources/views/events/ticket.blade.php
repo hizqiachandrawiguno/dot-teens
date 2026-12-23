@@ -282,7 +282,7 @@
                     <div>
                         <div class="info-label">Tanggal & Waktu</div>
                         <div class="info-value">
-                            {{ date('d M Y', strtotime($registration->event->event_date)) }}<br>
+                            {{ \Carbon\Carbon::parse($registration->event->event_date)->locale('id')->translatedFormat('d M Y') }}<br>
                             <small class="text-info">{{ $registration->event->time_formatted }} WIB</small>
                         </div>
                     </div>

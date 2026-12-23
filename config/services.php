@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    // Bing Webmaster Tools & IndexNow
+    'bing' => [
+        'site_verification' => env('BING_SITE_VERIFICATION'),
+    ],
+
+    'indexnow' => [
+        'key' => env('INDEXNOW_KEY'),
+    ],
+
 ];
