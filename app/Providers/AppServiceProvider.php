@@ -19,6 +19,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // IndexNow (Bing): beri tahu halaman publik mana yang berubah
+        $pagesByModel = [
+            \App\Models\Event::class => ['/'],
+            \App\Models\Gallery::class => ['/', '/gallery'],
+            \App\Models\CellSchedule::class => ['/', '/cells'],
+        ];
+        foreach ($pagesByModel as $model => $paths) {
+            $notify = fn () => \App\Services\IndexNow::queue(...$paths);
+            $model::saved($notify);
+            $model::deleted($notify);
+        }
     }
 }

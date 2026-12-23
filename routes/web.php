@@ -57,6 +57,13 @@ Route::get('/cells', function () {
     return view('cells', compact('cellSchedules')); 
 });
 
+// File kunci IndexNow (Bing) — isinya harus sama dengan INDEXNOW_KEY
+Route::get('/indexnow-key.txt', function () {
+    $key = \App\Services\IndexNow::key();
+    abort_unless($key, 404);
+    return response($key, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+});
+
 // Sitemap dinamis: <lastmod> mengikuti data terbaru di database
 Route::get('/sitemap.xml', function () {
     $latest = function ($model) {

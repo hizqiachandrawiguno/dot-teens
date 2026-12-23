@@ -11,6 +11,9 @@
     <meta name="description" content="{{ $description }}">
     <meta name="robots" content="index, follow, max-image-preview:large">
     <link rel="canonical" href="{{ $seoUrl }}">
+    @if (config('services.bing.site_verification'))
+    <meta name="msvalidate.01" content="{{ config('services.bing.site_verification') }}">
+    @endif
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="DOT Teens Sawangan">
