@@ -10,5 +10,6 @@ deployment:
     - /bin/cp -R database $DEPLOYPATH
     - /bin/cp -R public/images/header.* $DEPLOYPATH/public/images/
     - /bin/cp public/images/og-image.jpg $DEPLOYPATH/public/images/
+    - /bin/cp public/images/veli.jpg $DEPLOYPATH/public/images/
     - /bin/rm -f $DEPLOYPATH/public/sitemap.xml
     - /bin/cp .htaccess $DEPLOYPATH
