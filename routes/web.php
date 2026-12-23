@@ -34,7 +34,10 @@ Route::get('/', function () {
     $path = storage_path('app/form_status.txt');
     $isJoinFormActive = file_exists($path) ? file_get_contents($path) : '1';
                 
-    return view('welcome', compact('events', 'featuredEvent', 'cellSchedules', 'galleries', 'isJoinFormActive')); 
+    // FAQ diambil dari satu file: resources/data/faq.php
+    $faqs = require resource_path('data/faq.php');
+
+    return view('welcome', compact('events', 'featuredEvent', 'cellSchedules', 'galleries', 'isJoinFormActive', 'faqs')); 
 });
 
 Route::get('/about', [PublicController::class, 'about']);

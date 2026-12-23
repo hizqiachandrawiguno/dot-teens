@@ -57,18 +57,12 @@
         ];
     }
 
-    $faqs = [
-        ['Pakai pakaian apa untuk ibadah Teens?', 'Bebas, rapi, dan sopan. Kebanyakan dari kami memakai kaos santai, flannel, hoodie, atau kemeja kasual dengan celana panjang dan sneakers. Yang terpenting kamu merasa nyaman!'],
-        ['Kalau datang sendirian canggung nggak ya?', 'Sama sekali tidak! Tim penyambut tamu (usher) kami akan langsung menyambutmu di pintu, membantu mencarikan tempat duduk, dan mengenalkan ke teman-teman seumuranmu.'],
-        ['Batas usia Teens di DOT berapa tahun?', 'Ibadah ini dikhususkan untuk anak usia SMP hingga SMA (rentang 12 sampai 18 tahun).'],
-        ['Apa bedanya Ibadah Raya dan Cell Group?', 'Ibadah Raya adalah perayaan ibadah bersama seluruh jemaat Teens di hari Minggu. Sedangkan Cell Group adalah kelompok kecil sebaya yang bertemu mingguan untuk diskusi santai, makan bersama, dan saling mendoakan.'],
-    ];
     $graph[] = [
         '@type' => 'FAQPage',
         'mainEntity' => array_map(fn ($f) => [
             '@type' => 'Question',
-            'name' => $f[0],
-            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]],
+            'name' => $f['q'],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']],
         ], $faqs),
     ];
 @endphp
