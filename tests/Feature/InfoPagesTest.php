@@ -32,7 +32,7 @@ class InfoPagesTest extends TestCase
 
     public function test_public_pages_share_the_same_navigation(): void
     {
-        foreach (['/', '/about', '/cells', '/gallery', '/privasi', '/orang-tua'] as $page) {
+        foreach (['/', '/about', '/cells', '/gallery', '/privasi', '/orang-tua', '/twibbon'] as $page) {
             $html = $this->get($page)->assertOk()->getContent();
             foreach (['Beranda', 'Tentang', 'Acara', 'Fire Cell', 'Galeri', 'FAQ', 'Orang Tua', 'Gabung Sekarang'] as $label) {
                 $this->assertStringContainsString('>'.$label.'<', $html, "$page: $label");
