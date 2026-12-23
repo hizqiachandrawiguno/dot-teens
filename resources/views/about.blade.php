@@ -1,261 +1,119 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tentang Kami - DOT Teens GBI ERC Sawangan</title>
-    @include('partials.seo', ['title' => 'Tentang Kami - DOT Teens GBI ERC Sawangan', 'description' => 'Kenali DRP Outstanding Teens (DOT) GBI ERC Sawangan: visi, misi, dan keluarga rohani tempat anak muda SMP-SMA bertumbuh dan menemukan tujuan hidup di dalam Kristus.', 'path' => '/about'])
+@extends('layouts.cetak', [
+    'seoTitle' => 'Tentang Kami - DOT Teens GBI ERC Sawangan',
+    'seoDescription' => 'Kenali DRP Outstanding Teens (DOT) GBI ERC Sawangan: visi, misi, dan keluarga rohani tempat anak muda SMP-SMA bertumbuh dan menemukan tujuan hidup di dalam Kristus.',
+    'seoPath' => '/about',
+    'navActive' => 'about',
+])
 
-    <meta name="keywords" content="DOT Sawangan, Youth Sawangan, Pemuda Kristen Sawangan, Ibadah Youth Sawangan, Gereja Sawangan, Komunitas Pemuda, Fire Cell DOT">
-    <meta name="author" content="DOT Sawangan">
+{{-- Pengurus: ganti nama, tugas, atau berkas foto (di public/images) di sini. Tanpa foto, inisialnya yang tampil. --}}
+@php
+    $pengurus = [
+        ['Ka Hizqia', 'Ketua Dept', 'hizqia.jpg'],
+        ['Ka Dyto', 'Wakil Ketua', 'dyto.jpeg'],
+        ['Ka Veli', 'Sekretaris', 'veli.jpg'],
+        ['Ka Kezia', 'Bendahara', 'kezia.jpg'],
+    ];
+@endphp
 
-
-    <link rel="icon" href="{{ asset('images/logo.png') }}" type="image/png">
-    <link rel="shortcut icon" href="{{ asset('images/logo.png') }}" type="image/png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-    <link rel="preconnect" href="https://unpkg.com">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    
+@push('gaya')
     <style>
-        h1, h2, h3, h4, h5, h6, .navbar-brand { font-family: 'Outfit', sans-serif; }
-        /* KUNCI MUTLAK AGAR LAYAR TIDAK MELAR KE SAMPING */
-        html, body {
-            max-width: 100vw;
-            width: 100%;
-            overflow-x: hidden !important;
-            margin: 0;
-            padding: 0;
-            position: relative;
+        .cerita { display: grid; grid-template-columns: 7fr 5fr; gap: 40px 80px; align-items: end; padding-top: 40px; padding-bottom: 100px; }
+        .cerita .judul { grid-column: 1 / -1; font-size: min(14.6vw, 190px); }
+        .cerita figure { margin: 0; }
+        .cerita .foto-potong { margin: 0; }
+        .cerita p:last-child { margin-bottom: 0; }
+        .cerita .info { font-size: 31px; }
+        .pegang .w { display: grid; grid-template-columns: 1fr 1fr; gap: 90px; }
+        .pegang .judul { font-size: 76px; margin-bottom: 34px; }
+        .pegang .tulis { font-size: 46px; }
+        .pegang ol { list-style: none; margin: 0; padding: 0; }
+        .pegang li { border-top: 2.5px solid var(--putih); padding: 16px 0 22px; }
+        .pengurus { padding-top: 100px; padding-bottom: 100px; }
+        .barisan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; margin-top: 50px; align-items: start; }
+        .barisan > div:nth-child(even) { margin-top: 56px; }
+        .wajah { aspect-ratio: 4 / 5; background: #DCCBA1; clip-path: polygon(0 1.5%, 47% 0, 100% 2%, 99% 60%, 100% 98%, 55% 100%, .8% 98.5%, 0 45%); }
+        .barisan > div:nth-child(even) .wajah { clip-path: polygon(1% 0, 60% 1.5%, 100% 0, 98.5% 40%, 100% 100%, 42% 98.5%, 0 100%, 1.5% 55%); }
+        .wajah img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: grayscale(1) contrast(1.15); mix-blend-mode: multiply; }
+        .wajah.inisial { background: var(--merah); color: var(--putih); display: grid; place-items: center; }
+        .wajah.inisial span { font: 900 210px/1 'Passion One', Impact, sans-serif; filter: url(#tinta); }
+        .barisan h3 { font-size: 31px; margin-top: 16px; }
+        .barisan .tulis { font-size: 31px; }
+        .ajak { border-top: 2.5px solid var(--tinta); }
+        .ajak .w { padding-top: 60px; padding-bottom: 110px; }
+        .ajak .baris { margin-top: 24px; }
+        .ajak .tulis { font-size: 46px; }
+        @media (max-width: 820px) {
+            .cerita, .pegang .w { display: block; }
+            .cerita { padding-top: 14px; padding-bottom: 70px; }
+            .cerita .judul { font-size: 24vw; margin-bottom: 28px; }
+            .cerita figure { margin-bottom: 28px; }
+            .pegang .judul { font-size: 64px; margin-bottom: 22px; }
+            .pegang .tulis { font-size: 38px; }
+            .pegang .w > div + div { margin-top: 60px; }
+            .pengurus { padding-top: 80px; padding-bottom: 70px; }
+            .barisan { grid-template-columns: 1fr 1fr; gap: 28px 18px; margin-top: 34px; }
+            .barisan > div:nth-child(even) { margin-top: 34px; }
+            .wajah.inisial span { font-size: 130px; }
+            .barisan h3, .barisan .tulis { font-size: 27px; }
         }
-        
-        /* Memastikan baris (row) bootstrap tidak menarik layar */
-        .row { margin-left: 0 !important; margin-right: 0 !important; }
-
-        /* DYNAMIC BACKGROUND DENGAN PATTERN */
-        body { 
-            background: linear-gradient(-45deg, #0F172A, #1E1B4B, #0F172A, #172554); 
-            background-size: 400% 400%; 
-            animation: gradientBG 15s ease infinite; 
-            color: #F3F4F6; 
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            /* Kode background-image yang bikin putih sudah saya hapus di sini */
-        }
-        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-
-        /* FLOATING ORBS */
-        .orb { position: absolute; border-radius: 50%; filter: blur(80px); z-index: -1; animation: float 10s infinite ease-in-out alternate; }
-        .orb-1 { width: 300px; height: 300px; background: rgba(139, 92, 246, 0.3); top: 5%; left: -10%; }
-        .orb-2 { width: 400px; height: 400px; background: rgba(236, 72, 153, 0.2); top: 40%; right: -15%; animation-delay: -5s; }
-        .orb-3 { width: 250px; height: 250px; background: rgba(96, 165, 250, 0.2); bottom: 10%; left: 20%; animation-delay: -2s; }
-        @keyframes float { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(-40px) scale(1.1); } }
-
-        /* TEKS ANIMASI GRADASI */
-        .text-gradient { background: linear-gradient(90deg, #60A5FA, #8B5CF6, #EC4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
-        .text-gradient-animated {
-            background: linear-gradient(270deg, #60A5FA, #8B5CF6, #EC4899, #60A5FA);
-            background-size: 300% 300%;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: gradientMove 5s ease infinite;
-            font-weight: 800;
-        }
-        @keyframes gradientMove { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-
-        /* NAVBAR KEKINIAN */
-        .navbar-custom { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(15px); border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: all 0.3s ease; }
-        .navbar-nav .nav-link { position: relative; transition: color 0.3s ease; color: #9CA3AF !important; font-weight: 600; }
-        .navbar-nav .nav-link:hover { color: #fff !important; transform: translateY(-2px); }
-        .navbar-nav .nav-link.active { color: #8B5CF6 !important; font-weight: 700; }
-        .navbar-nav .nav-link.active::after { content: ''; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); width: 20px; height: 3px; background: #8B5CF6; border-radius: 5px; }
-
-        /* GLASS CARD DENGAN EFEK BOUNCY */
-        .glass-card { 
-            background: rgba(255, 255, 255, 0.03); 
-            border: 1px solid rgba(255, 255, 255, 0.08); 
-            border-radius: 24px; 
-            backdrop-filter: blur(12px); 
-            padding: 30px; 
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); 
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
-        }
-        .glass-card:hover { transform: translateY(-8px) scale(1.02); border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 15px 35px rgba(139, 92, 246, 0.2); }
-
-        /* TOMBOL KEKINIAN */
-        .btn-gradient { background: linear-gradient(90deg, #60A5FA, #8B5CF6); border: none; color: white; font-weight: 700; padding: 12px 30px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
-        .btn-gradient:hover { background: linear-gradient(90deg, #8B5CF6, #EC4899); transform: translateY(-3px) scale(1.05); color: white; box-shadow: 0 10px 25px rgba(236, 72, 153, 0.5); }
-
-        /* GLOWING AVATAR TIM */
-        .profile-img-container { 
-            width: 160px; height: 160px; margin: 0 auto 20px; border-radius: 50%; padding: 5px; 
-            background: linear-gradient(135deg, #60A5FA, #8B5CF6, #EC4899); 
-            transition: all 0.4s ease;
-        }
-        .glass-card:hover .profile-img-container { transform: rotate(5deg) scale(1.05); box-shadow: 0 0 25px rgba(236, 72, 153, 0.6); }
-        .profile-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 4px solid #0F172A; }
-
-        /* CUSTOM BULLET POINTS UNTUK MISI */
-        .mission-list { list-style: none; padding-left: 0; }
-        .mission-list li { position: relative; padding-left: 35px; margin-bottom: 15px; color: #D1D5DB; }
-        .mission-list li::before { 
-            content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; 
-            position: absolute; left: 0; top: 2px; color: #EC4899; 
-            background: rgba(236, 72, 153, 0.1); width: 24px; height: 24px; 
-            border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;
-        }
-
-        .icon-float { animation: floatingIcon 3s ease-in-out infinite; }
-        @keyframes floatingIcon { 0% { transform: translateY(0px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(0px); } }
-
-        section { padding: 80px 0; position: relative; z-index: 1; }
-        .text-secondary, .text-muted { color: #94A3B8 !important; }
     </style>
-</head>
-<body>
+@endpush
 
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
+@section('content')
+<section class="w cerita">
+    <h1 class="judul merah">Cerita DOT</h1>
+    <figure>
+        <img class="foto-potong" src="{{ asset('images/cetak/nyanyi.webp') }}" alt="Anak DOT menyanyi saat ibadah" width="900" height="627">
+        <figcaption>waktu pujian, ruangan DOT</figcaption>
+    </figure>
+    <div>
+        <p class="info">Mulainya tahun 2021.</p>
+        <p>DRP Outstanding Teens (DOT) lahir dari kerinduan sederhana: ada tempat ibadah sekaligus tempat nongkrong yang pas buat anak SMP dan SMA di GBI ERC Sawangan.</p>
+        <p>Pengurusnya sudah berganti generasi, dan banyak pemimpin muda lahir dari sini. Yang kami kejar tetap satu: anak-anak muda kenal kasih Tuhan, lalu menghidupinya dengan cara yang seru.</p>
+    </div>
+</section>
 
-    @include('partials.navbar', ['active' => 'about'])
-
-    <main id="konten">
-    <header class="container text-center" style="margin-top: 180px; margin-bottom: 60px;">
-        <div data-aos="zoom-in" data-aos-duration="1000">
-            <div class="d-inline-block p-1 rounded-pill mb-3" style="background: linear-gradient(90deg, #60A5FA, #8B5CF6); padding: 2px;">
-                <span class="badge text-uppercase px-4 py-2 rounded-pill" style="background-color: #0F172A; font-weight: 600; letter-spacing: 1px;">
-                    ✨ Who We Are
-                </span>
-            </div>
-            <h1 class="display-3 fw-bold mb-4">Kenali Kami <br><span class="text-gradient-animated">Lebih Dekat</span> 👋</h1>
-            <p class="fs-5 text-secondary mx-auto" style="max-width: 750px; line-height: 1.8;">
-                DRP Outstanding Teens (DOT) GBI Sawangan bukan sekadar tempat ibadah. Kami adalah <span class="text-white fw-bold">rumah, keluarga, dan wadah</span> bagi generasi muda untuk menemukan tujuan hidup super keren di dalam Kristus!
-            </p>
+<section class="sobek blok-merah pegang">
+    <div class="w">
+        <div>
+            <h2 class="judul">Visi</h2>
+            <p class="tulis">Menjadi generasi yang radikal bagi Kristus, berakar kuat dalam kebenaran, dan bersinar di tengah dunia.</p>
         </div>
-    </header>
-
-    <section class="container pt-0">
-        <div class="row g-5">
-            <div class="col-lg-6" data-aos="fade-up" data-aos-delay="100">
-                <div class="d-flex align-items-center mb-4">
-                    <i class="fa-solid fa-book-open-reader fs-3 me-3 icon-float text-info"></i>
-                    <h3 class="fw-bold mb-0">Our <span class="text-gradient">Story</span></h3>
-                </div>
-                <div class="glass-card h-100 position-relative overflow-hidden">
-                    <div class="position-absolute top-0 end-0 p-4 z-0" style="opacity: 0.05;"><i class="fa-solid fa-quote-right" style="font-size: 5rem;"></i></div>
-                    
-                    <div class="position-relative z-1">
-                        <p class="text-light mb-4" style="line-height: 1.8; font-size: 1.05rem;">
-                            Perjalanan seru <strong>DRP Outstanding Teens (DOT)</strong> GBI Sawangan dimulai sejak tahun <span class="badge bg-primary rounded-pill px-3 fs-6 mx-1 shadow-sm" style="background: rgba(96, 165, 250, 0.2)!important; color:#60A5FA!important; border: 1px solid #60A5FA;">2021</span>. Berawal dari kerinduan untuk menyediakan tempat ibadah dan <em>hangout</em> yang relevan, komunitas ini terus <em>grow up</em> dari tahun ke tahun.
-                        </p>
-                        <p class="text-secondary mb-0" style="line-height: 1.8;">
-                            Melalui berbagai generasi pengurus, DOT telah melahirkan banyak pemimpin muda yang berdampak. Fokus kami cuma satu: membawa jiwa-jiwa muda untuk mengenal kasih Tuhan dan menghidupinya dengan cara yang <em>fun</em> dan dinamis! 🔥
-                        </p>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="col-lg-6" data-aos="fade-up" data-aos-delay="200">
-                
-                <div class="d-flex align-items-center mb-4 mt-5 mt-lg-0">
-                    <i class="fa-solid fa-rocket fs-3 me-3 icon-float" style="color: #EC4899;"></i>
-                    <h3 class="fw-bold mb-0">Vision & <span class="text-gradient">Mission</span></h3>
-                </div>
-                <div class="glass-card h-100">
-                    <div class="mb-4 p-3 rounded-4" style="background: rgba(96, 165, 250, 0.05); border-left: 4px solid #60A5FA;">
-                        <h5 class="fw-bold text-info mb-2"><i class="fa-solid fa-eye me-2"></i> Visi</h5>
-                        <p class="text-light mb-0 small" style="line-height: 1.7;">"Menjadi generasi yang radikal bagi Kristus, berakar kuat dalam kebenaran, dan bersinar di tengah dunia."</p>
-                    </div>
-                    
-                    <h5 class="fw-bold mb-3" style="color: #EC4899;"><i class="fa-solid fa-bullseye me-2"></i> Misi</h5>
-                    <ul class="mission-list small mb-0" style="line-height: 1.8;">
-                        <li>Membangun gaya hidup doa, pujian, dan penyembahan yang intim dengan Tuhan.</li>
-                        <li>Memuridkan generasi muda melalui Fire Cell (kelompok sel rohani) yang suportif dan asik.</li>
-                        <li>Menggali dan memaksimalkan potensi / talenta anak muda untuk melayani dengan cara masa kini.</li>
-                    </ul>
-                </div>
-            </div>
+        <div>
+            <h2 class="judul">Misi</h2>
+            <ol>
+                <li>Membangun gaya hidup doa, pujian, dan penyembahan yang intim dengan Tuhan.</li>
+                <li>Memuridkan generasi muda melalui Fire Cell (kelompok sel rohani) yang suportif dan asik.</li>
+                <li>Menggali dan memaksimalkan potensi dan talenta anak muda untuk melayani dengan cara masa kini.</li>
+            </ol>
         </div>
-    </section>
+    </div>
+</section>
 
-    <section class="container text-center pt-5 mt-5"> <div data-aos="fade-up">
-            <span class="badge text-uppercase px-3 py-2 rounded-pill mb-2" style="background: rgba(236, 72, 153, 0.1); color: #EC4899; border: 1px solid rgba(236, 72, 153, 0.5);">The Dream Team</span>
-            <h2 class="fw-bold mb-2">DOT <span class="text-gradient-animated">Leadership Team</span> 👑</h2>
-            <p class="text-secondary mb-5">Kenalan yuk sama kakak-kakak pengurus yang siap melayani dengan hati!</p>
-        </div>
-        
-        <div class="row justify-content-center g-4">
-            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
-                <div class="glass-card text-center h-100 p-4">
-                    <div class="profile-img-container">
-                        <img src="{{ file_exists(public_path('images/hizqia.jpg')) ? asset('images/hizqia.jpg') : 'https://ui-avatars.com/api/?name=Hizqia&background=111827&color=60A5FA&size=200&bold=true' }}" alt="Foto Ka Hizqia" class="profile-img" loading="lazy">
-                    </div>
-                    <h4 class="fw-bold text-white mb-1">Ka Hizqia</h4>
-                    <p class="small text-info mb-0 fw-bold"><i class="fa-solid fa-crown me-1"></i> Ketua Dept</p>
-                </div>
+<section class="w pengurus">
+    <h2 class="judul">Yang ngurusin</h2>
+    <div class="barisan">
+        @foreach ($pengurus as [$nama, $tugas, $berkas])
+            <div>
+                @if (file_exists(public_path('images/' . $berkas)))
+                    <div class="wajah"><img src="{{ asset('images/' . $berkas) }}" alt="{{ $nama }}" loading="lazy"></div>
+                @else
+                    <div class="wajah inisial" aria-hidden="true"><span>{{ Str::substr(Str::after($nama, ' '), 0, 1) }}</span></div>
+                @endif
+                <h3 class="info">{{ $nama }}</h3>
+                <p class="tulis merah">{{ $tugas }}</p>
             </div>
-            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
-                <div class="glass-card text-center h-100 p-4">
-                    <div class="profile-img-container"><img src="{{ file_exists(public_path('images/dyto.jpeg')) ? asset('images/dyto.jpeg') : 'https://ui-avatars.com/api/?name=Dyto&background=111827&color=8B5CF6&size=200&bold=true' }}" alt="Foto Ka Dyto" class="profile-img" loading="lazy"></div>
-                    <h4 class="fw-bold text-white mb-1">Ka Dyto</h4>
-                    <p class="small mb-0 fw-bold" style="color: #8B5CF6;"><i class="fa-solid fa-star me-1"></i> Wakil Ketua</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
-                <div class="glass-card text-center h-100 p-4">
-                    <div class="profile-img-container"><img src="{{ file_exists(public_path('images/veli.jpg')) ? asset('images/veli.jpg') : 'https://ui-avatars.com/api/?name=Veli&background=111827&color=EC4899&size=200&bold=true' }}" alt="Foto Ka Veli" class="profile-img" loading="lazy"></div>
-                    <h4 class="fw-bold text-white mb-1">Ka Veli</h4>
-                    <p class="small mb-0 fw-bold" style="color: #EC4899;"><i class="fa-solid fa-pen-nib me-1"></i> Sekretaris</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="400">
-                <div class="glass-card text-center h-100 p-4">
-                    <div class="profile-img-container"><img src="{{ file_exists(public_path('images/kezia.jpg')) ? asset('images/kezia.jpg') : 'https://ui-avatars.com/api/?name=Kezia&background=111827&color=F59E0B&size=200&bold=true' }}" alt="Foto Ka Kezia" class="profile-img" loading="lazy"></div>
-                    <h4 class="fw-bold text-white mb-1">Ka Kezia</h4>
-                    <p class="small text-warning mb-0 fw-bold"><i class="fa-solid fa-coins me-1"></i> Bendahara</p>
-                </div>
-            </div>
-        </div>
-        
-        <div class="mt-5 pt-5 pb-3" data-aos="zoom-in" data-aos-delay="100">
-            <div class="glass-card d-inline-block px-4 px-md-5 py-5 text-center mx-auto" style="border-color: rgba(96, 165, 250, 0.3); background: rgba(96, 165, 250, 0.02);">
-                <h3 class="text-white fw-bold mb-3">Siap bertumbuh & seru-seruan bareng kita? 🎉</h3>
-                <p class="text-secondary mb-4 mx-auto" style="max-width: 500px;">Jangan cuma jadi penonton, yuk gabung dan temukan keluarga rohanimu di sini!</p>
-                <a href="/#join" class="btn btn-gradient rounded-pill px-5 py-3 fs-5 fw-bold">Daftar Sekarang <i class="fa-solid fa-rocket ms-2"></i></a>
-            </div>
-        </div>
-    </section>
+        @endforeach
+    </div>
+</section>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script>
-        AOS.init({ 
-            duration: 800, 
-            once: true, 
-            offset: 50 
-        });
-    </script>
-    
-    </main>
-
-    <footer class="text-center py-4 mt-5" style="border-top: 1px solid rgba(255,255,255,0.05);">
-    <p class="small mb-0">
-        <a href="/login" class="text-secondary" style="text-decoration: none; cursor: default;">
-            &copy; 2026 DRP Outstanding Teens GBI Sawangan.
-        </a>
-    </p>
-    <p class="small mt-2 mb-0">
-        <a href="/orang-tua" class="text-secondary me-3">Untuk Orang Tua</a>
-        <a href="/privasi" class="text-secondary">Kebijakan Privasi</a>
-    </p>
-</footer>
-
-</body>
-</html>
+<section class="ajak">
+<div class="w">
+    <p class="tulis">Ketemu kami langsung aja, Minggu jam 12.00.</p>
+    <div class="baris">
+        <a href="/#join" class="tombol">Aku mau ikut</a>
+        <a href="/cells" class="tautan">Lihat Fire Cell</a>
+    </div>
+</div>
+</section>
+@endsection
