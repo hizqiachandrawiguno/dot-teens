@@ -93,7 +93,7 @@
             <a class="navbar-brand" href="/">
                 <img src="{{ asset('images/logo.png') }}" alt="Logo DOT" style="height: 60px; object-fit: contain;">
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Buka menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
@@ -109,6 +109,7 @@
         </div>
     </nav>
 
+    <main id="konten">
     <header class="container text-center" style="margin-top: 160px; margin-bottom: 50px;">
         <div data-aos="zoom-in" data-aos-duration="1000">
             <span class="badge bg-primary text-uppercase px-3 py-2 rounded-pill mb-3" style="background-color: rgba(96, 165, 250, 0.2) !important; color: #60A5FA !important; border: 1px solid #60A5FA;">Spiritual Family</span>
@@ -240,7 +241,7 @@
                             <div class="d-flex align-items-center gap-4 mb-3 mb-md-0">
                                 <div class="text-center" style="min-width: 100px; border-right: 1px solid rgba(255,255,255,0.1);">
                                     <span class="event-day d-block" style="color: {{ $color }};">{{ $hariFix }}</span>
-                                    <span class="fw-bold" style="color: {{ $color }};">{{ date('d M', strtotime($schedule->meeting_date)) }}</span>
+                                    <span class="fw-bold" style="color: {{ $color }};">{{ \Carbon\Carbon::parse($schedule->meeting_date)->locale('id')->translatedFormat('d M') }}</span>
                                 </div>
                                 <div>
                                     <h5 class="fw-bold text-white mb-1">{{ $schedule->cell_group_name }}</h5>
@@ -329,13 +330,13 @@
                                     </div>
                                 </div>
                                 <div class="col-md-6 mt-3 mt-md-0">
-                                    <label class="form-label text-light small fw-semibold">Tanggal Lahir</label>
+                                    <label for="formBirthDate" class="form-label text-light small fw-semibold">Tanggal Lahir</label>
                                     <input type="date" name="birth_date" id="formBirthDate" class="form-control p-3 text-light" style="color-scheme: dark;" required>
                                 </div>
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label text-light small fw-semibold">Rekomendasi / Pilihan Fire Cell</label>
+                                <label for="formCellSelect" class="form-label text-light small fw-semibold">Rekomendasi / Pilihan Fire Cell</label>
                                 <select name="fire_cell" id="formCellSelect" class="form-select p-3" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #fff; border-radius: 10px;">
                                     <option value="" class="bg-dark text-white">-- Pilihkan Otomatis Berdasarkan Usia --</option>
                                     <option value="Jireh" class="bg-dark text-white">Jireh (Kelahiran 2007)</option>
@@ -362,7 +363,7 @@
         </div>
     </section>
 
-    <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20jemaat%20baru%20mau%20tanya%20jadwal%20Cell%20Teens%20DOT!" target="_blank" class="floating-wa">
+    <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20jemaat%20baru%20mau%20tanya%20jadwal%20Cell%20Teens%20DOT!" target="_blank" rel="noopener" class="floating-wa" aria-label="Tanya jadwal Cell di WhatsApp">
         <i class="fa-brands fa-whatsapp"></i>
     </a>
 
@@ -523,6 +524,7 @@
             }
         });
     </script>
+    </main>
 
     <footer class="text-center py-4 mt-5" style="border-top: 1px solid rgba(255,255,255,0.05);">
     <p class="small mb-0">

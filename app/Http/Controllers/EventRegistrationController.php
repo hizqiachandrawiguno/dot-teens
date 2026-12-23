@@ -174,7 +174,7 @@ class EventRegistrationController extends Controller
             'status' => $registration->status,
             'attended_at' => null,
             'event_title' => $event->title,
-            'event_date' => date('d M Y', strtotime($event->event_date)),
+            'event_date' => \Carbon\Carbon::parse($event->event_date)->locale('id')->translatedFormat('d M Y'),
             'event_time' => ($event->event_waktu ?? $event->event_time ?? '17:30') . ' WIB',
             'event_location' => $event->location,
             'ticket_url' => url('/event/ticket/' . $registration->ticket_code),

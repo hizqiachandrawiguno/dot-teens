@@ -129,7 +129,7 @@
                 <img src="{{ asset('images/logo.png') }}" alt="Logo DOT" style="height: 70px; object-fit: contain; transition: 0.3s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
             </a>
             
-            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Buka menu">
                 <i class="fa-solid fa-bars-staggered fs-3 text-white"></i>
             </button>
             <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
@@ -145,6 +145,7 @@
         </div>
     </nav>
 
+    <main id="konten">
     <header class="container text-center" style="margin-top: 180px; margin-bottom: 60px;">
         <div data-aos="zoom-in" data-aos-duration="1000">
             <div class="d-inline-block p-1 rounded-pill mb-3" style="background: linear-gradient(90deg, #60A5FA, #8B5CF6); padding: 2px;">
@@ -170,11 +171,11 @@
                     <div class="position-absolute top-0 end-0 p-4 z-0" style="opacity: 0.05;"><i class="fa-solid fa-quote-right" style="font-size: 5rem;"></i></div>
                     
                     <div class="position-relative z-1">
-                        <p class="text-light mb-4" style="line-height: 1.8; text-align: justify; font-size: 1.05rem;">
-                            Perjalanan seru <strong>DRP Outstanding Teens (DOT)</strong> GBI Sawangan dimulai sejak tahun <span class="badge bg-primary rounded-pill px-3 fs-6 mx-1 shadow-sm" style="background: rgba(96, 165, 250, 0.2)!important; color:#60A5FA!important; border: 1px solid #60A5FA;">2021</span>. Berawal dari kerinduan untuk menyediakan tempat ibadah dan *hangout* yang relevan, komunitas ini terus *grow up* dari tahun ke tahun.
+                        <p class="text-light mb-4" style="line-height: 1.8; font-size: 1.05rem;">
+                            Perjalanan seru <strong>DRP Outstanding Teens (DOT)</strong> GBI Sawangan dimulai sejak tahun <span class="badge bg-primary rounded-pill px-3 fs-6 mx-1 shadow-sm" style="background: rgba(96, 165, 250, 0.2)!important; color:#60A5FA!important; border: 1px solid #60A5FA;">2021</span>. Berawal dari kerinduan untuk menyediakan tempat ibadah dan <em>hangout</em> yang relevan, komunitas ini terus <em>grow up</em> dari tahun ke tahun.
                         </p>
-                        <p class="text-secondary mb-0" style="line-height: 1.8; text-align: justify;">
-                            Melalui berbagai generasi pengurus, DOT telah melahirkan banyak pemimpin muda yang berdampak. Fokus kami cuma satu: membawa jiwa-jiwa muda untuk mengenal kasih Tuhan dan menghidupinya dengan cara yang *fun* dan dinamis! 🔥
+                        <p class="text-secondary mb-0" style="line-height: 1.8;">
+                            Melalui berbagai generasi pengurus, DOT telah melahirkan banyak pemimpin muda yang berdampak. Fokus kami cuma satu: membawa jiwa-jiwa muda untuk mengenal kasih Tuhan dan menghidupinya dengan cara yang <em>fun</em> dan dinamis! 🔥
                         </p>
                     </div>
                 </div>
@@ -213,7 +214,7 @@
             <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
                 <div class="glass-card text-center h-100 p-4">
                     <div class="profile-img-container">
-                        <img src="{{ file_exists(public_path('images/hizqia.jpg')) ? asset('images/hizqia.jpg') : 'https://ui-avatars.com/api/?name=Hizqia&background=111827&color=60A5FA&size=200&bold=true' }}" alt="Hizqia" class="profile-img" loading="lazy">
+                        <img src="{{ file_exists(public_path('images/hizqia.jpg')) ? asset('images/hizqia.jpg') : 'https://ui-avatars.com/api/?name=Hizqia&background=111827&color=60A5FA&size=200&bold=true' }}" alt="Foto Ka Hizqia" class="profile-img" loading="lazy">
                     </div>
                     <h4 class="fw-bold text-white mb-1">Ka Hizqia</h4>
                     <p class="small text-info mb-0 fw-bold"><i class="fa-solid fa-crown me-1"></i> Ketua Dept</p>
@@ -221,21 +222,21 @@
             </div>
             <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
                 <div class="glass-card text-center h-100 p-4">
-                    <div class="profile-img-container"><img src="https://ui-avatars.com/api/?name=Dyto&background=111827&color=8B5CF6&size=200&bold=true" alt="Dyto" class="profile-img" loading="lazy"></div>
+                    <div class="profile-img-container"><img src="{{ file_exists(public_path('images/dyto.jpeg')) ? asset('images/dyto.jpeg') : 'https://ui-avatars.com/api/?name=Dyto&background=111827&color=8B5CF6&size=200&bold=true' }}" alt="Foto Ka Dyto" class="profile-img" loading="lazy"></div>
                     <h4 class="fw-bold text-white mb-1">Ka Dyto</h4>
                     <p class="small mb-0 fw-bold" style="color: #8B5CF6;"><i class="fa-solid fa-star me-1"></i> Wakil Ketua</p>
                 </div>
             </div>
             <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
                 <div class="glass-card text-center h-100 p-4">
-                    <div class="profile-img-container"><img src="https://ui-avatars.com/api/?name=Veli&background=111827&color=EC4899&size=200&bold=true" alt="Veli" class="profile-img" loading="lazy"></div>
+                    <div class="profile-img-container"><img src="{{ file_exists(public_path('images/veli.jpg')) ? asset('images/veli.jpg') : 'https://ui-avatars.com/api/?name=Veli&background=111827&color=EC4899&size=200&bold=true' }}" alt="Foto Ka Veli" class="profile-img" loading="lazy"></div>
                     <h4 class="fw-bold text-white mb-1">Ka Veli</h4>
                     <p class="small mb-0 fw-bold" style="color: #EC4899;"><i class="fa-solid fa-pen-nib me-1"></i> Sekretaris</p>
                 </div>
             </div>
             <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="400">
                 <div class="glass-card text-center h-100 p-4">
-                    <div class="profile-img-container"><img src="https://ui-avatars.com/api/?name=Kezia&background=111827&color=F59E0B&size=200&bold=true" alt="Kezia" class="profile-img" loading="lazy"></div>
+                    <div class="profile-img-container"><img src="{{ file_exists(public_path('images/kezia.jpg')) ? asset('images/kezia.jpg') : 'https://ui-avatars.com/api/?name=Kezia&background=111827&color=F59E0B&size=200&bold=true' }}" alt="Foto Ka Kezia" class="profile-img" loading="lazy"></div>
                     <h4 class="fw-bold text-white mb-1">Ka Kezia</h4>
                     <p class="small text-warning mb-0 fw-bold"><i class="fa-solid fa-coins me-1"></i> Bendahara</p>
                 </div>
@@ -261,6 +262,8 @@
         });
     </script>
     
+    </main>
+
     <footer class="text-center py-4 mt-5" style="border-top: 1px solid rgba(255,255,255,0.05);">
     <p class="small mb-0">
         <a href="/login" class="text-secondary" style="text-decoration: none; cursor: default;">

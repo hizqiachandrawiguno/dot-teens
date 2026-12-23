@@ -644,7 +644,7 @@
             </a>
 
             <!-- Mobile Toggle -->
-            <button class="navbar-toggler border-0 shadow-none px-2 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <button class="navbar-toggler border-0 shadow-none px-2 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Buka menu">
                 <i class="fa-solid fa-bars fs-2 text-white"></i>
             </button>
 
@@ -735,7 +735,7 @@
                     $imageSource = \Illuminate\Support\Str::startsWith($gal->image, ['http://', 'https://']) 
                                     ? $gal->image 
                                     : asset('uploads/gallery/' . $gal->image);
-                    $dateFormatted = date('d M Y', strtotime($gal->created_at));
+                    $dateFormatted = \Carbon\Carbon::parse($gal->created_at)->locale('id')->translatedFormat('d M Y');
                 @endphp
 
                 <div class="col-sm-6 col-lg-4 gallery-col-item" 
@@ -746,8 +746,7 @@
                     <div class="gallery-card-modern" 
                          onclick="openGalleryLightbox({{ $index }})"
                          role="button"
-                         tabindex="0"
-                         aria-label="Lihat foto {{ $gal->title }}">
+                         tabindex="0">
                         
                         <div class="gallery-img-container">
                             <img src="{{ $imageSource }}" alt="{{ $gal->title }}" loading="lazy">
@@ -984,7 +983,7 @@
                     id: {{ $gal->id }},
                     title: {!! json_encode($gal->title) !!},
                     src: {!! json_encode($imgSrc) !!},
-                    date: {!! json_encode(date('d F Y', strtotime($gal->created_at))) !!},
+                    date: {!! json_encode(\Carbon\Carbon::parse($gal->created_at)->locale('id')->translatedFormat('d F Y')) !!},
                     drive: {!! json_encode($gal->drive_link) !!}
                 },
             @endforeach

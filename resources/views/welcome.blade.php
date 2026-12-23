@@ -638,6 +638,40 @@
             pointer-events: none;
         }
 
+        /* Tombol melayang sekunder disembunyikan selama hero terlihat, supaya tidak menutupi tombol utama */
+        .fab-deferred {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        body.hero-in-view .fab-deferred {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+        }
+        body.has-event-pill .back-to-top {
+            bottom: 84px;
+        }
+
+        /* Hero: info ibadah singkat untuk pengunjung baru */
+        .hero-service-info {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px 14px;
+            padding: 10px 16px;
+            border-radius: 16px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            color: var(--text-ice);
+            font-size: 0.95rem;
+        }
+        .hero-service-info a {
+            color: var(--cyan-electric);
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
         .back-to-top {
             position: fixed;
             bottom: 30px;
@@ -753,9 +787,10 @@
                 font-size: 20px;
             }
             .floating-twibbon-badge {
-                right: 58px;
-                font-size: 11px;
-                padding: 3px 8px;
+                display: none;
+            }
+            body.has-event-pill .back-to-top {
+                bottom: 76px;
             }
             .back-to-top {
                 bottom: 20px;
@@ -883,7 +918,7 @@
         }
     </style>
 </head>
-<body>
+<body class="hero-in-view{{ (isset($featuredEvent) && $featuredEvent) ? ' has-event-pill' : '' }}">
 
     <!-- ONE-PAGE FIXED NAVBAR (NAVY GLASS) -->
     <nav id="navbarMain" class="navbar navbar-expand-lg navbar-custom fixed-top py-2">
@@ -893,7 +928,7 @@
             </a>
 
             <!-- Mobile Toggle -->
-            <button class="navbar-toggler border-0 shadow-none px-2 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <button class="navbar-toggler border-0 shadow-none px-2 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Buka menu">
                 <i class="fa-solid fa-bars fs-2 text-white"></i>
             </button>
 
@@ -936,6 +971,7 @@
     </nav>
 
     <!-- SECTION 1: HERO (#home) (RICH NAVY WITH AMBIENT GLOW) -->
+    <main id="konten">
     <section id="home">
         <div class="container">
             <div class="row align-items-center g-5">
@@ -948,6 +984,12 @@
                         Tempat Nongkrong & Bertumbuh <br class="d-none d-md-block">
                         <span class="text-gradient-cyan">Paling Asik Buat Kamu!</span>
                     </h1>
+
+                    <div class="hero-service-info mb-4">
+                        <span><i class="fa-regular fa-clock text-info me-1"></i> Ibadah tiap <strong>Minggu, 12.00 WIB</strong></span>
+                        <span><i class="fa-solid fa-location-dot text-danger me-1"></i> GBI ERC Sawangan</span>
+                        <a href="#lokasi">Lihat lokasi <i class="fa-solid fa-arrow-down ms-1"></i></a>
+                    </div>
 
                     <p class="lead hero-lead mb-4 mx-auto mx-lg-0">
                         Komunitas anak muda SMP - SMA yang seru, positif, bebas dari pergaulan toxic, dan siap nemenin perjalanan imanmu bareng Kristus. Kamu tidak sendiri, mari bertumbuh bersama!
@@ -1202,7 +1244,7 @@
                             <div class="d-flex align-items-center gap-3 mb-3">
                                 <div class="rounded-3 p-2 text-center text-white" style="background: linear-gradient(135deg, #0284C7, #2563EB); min-width: 65px;">
                                     <span class="d-block fw-bold fs-4" style="line-height: 1;">{{ date('d', strtotime($event->event_date)) }}</span>
-                                    <span class="d-block small text-uppercase fw-bold" style="font-size: 0.70rem;">{{ date('M Y', strtotime($event->event_date)) }}</span>
+                                    <span class="d-block small text-uppercase fw-bold" style="font-size: 0.70rem;">{{ \Carbon\Carbon::parse($event->event_date)->locale('id')->translatedFormat('M Y') }}</span>
                                 </div>
                                 <div>
                                     <h5 class="fw-bold mb-1">{{ $event->title }}</h5>
@@ -1223,7 +1265,7 @@
                                 <div class="small text-muted mb-3">
                                     <i class="fa-solid fa-location-dot text-danger me-2"></i> {{ $event->location }}
                                 </div>
-                                <button type="button" class="btn btn-sm btn-cyan-pill w-100 fw-bold" onclick="openEventRegistration({{ $event->id }}, '{{ addslashes($event->title) }}', '{{ date('d M Y', strtotime($event->event_date)) }}', '{{ $event->time_formatted }} WIB', '{{ addslashes($event->location) }}')">
+                                <button type="button" class="btn btn-sm btn-cyan-pill w-100 fw-bold" onclick="openEventRegistration({{ $event->id }}, '{{ addslashes($event->title) }}', '{{ \Carbon\Carbon::parse($event->event_date)->locale('id')->translatedFormat('d M Y') }}', '{{ $event->time_formatted }} WIB', '{{ addslashes($event->location) }}')">
                                     <i class="fa-solid fa-ticket me-1"></i> Daftar & Dapatkan E-Tiket
                                 </button>
                             </div>
@@ -1280,7 +1322,7 @@
                             <div class="d-flex align-items-center gap-3">
                                 <div class="text-center px-3 py-2 rounded-3" style="background: rgba(56, 189, 248, 0.12); min-width: 90px;">
                                     <span class="fw-bold d-block" style="color: {{ $color }}; font-size: 0.9rem;">{{ $hariFix }}</span>
-                                    <span class="small text-muted">{{ date('d M Y', strtotime($schedule->meeting_date)) }}</span>
+                                    <span class="small text-muted">{{ \Carbon\Carbon::parse($schedule->meeting_date)->locale('id')->translatedFormat('d M Y') }}</span>
                                 </div>
                                 <div>
                                     <h5 class="fw-bold mb-1">{{ $schedule->cell_group_name }}</h5>
@@ -1458,7 +1500,7 @@
     <section id="faq">
         <div class="container">
             <div class="row g-5 align-items-center mb-5 pb-3">
-                <div class="col-lg-6" data-aos="fade-right">
+                <div class="col-lg-6" data-aos="fade-right" id="lokasi" style="scroll-margin-top: 90px;">
                     <span class="pill-badge pill-badge-cyan mb-3">Waktu & Tempat</span>
                     <h3 class="display-6 fw-bold mb-4">
                         Jadwal & Lokasi <span class="text-gradient-cyan">Ibadah Raya</span>
@@ -1488,6 +1530,7 @@
                 <div class="col-lg-6" data-aos="fade-left">
                     <div class="navy-card p-2 rounded-4 overflow-hidden">
                         <iframe 
+                            title="Peta lokasi GBI ERC Sawangan"
                             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3964.9078405950004!2d106.74111851139088!3d-6.405873162625553!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69e895a4248df7%3A0x2c11ce4bbad8f048!2sGbi%20Sawangan!5e0!3m2!1sid!2sid!4v1775558282012!5m2!1sid!2sid"
                             width="100%" 
                             height="360" 
@@ -1516,11 +1559,11 @@
                     <div class="accordion" id="faqAccordion">
                         @foreach ($faqs as $i => $faq)
                         <div class="accordion-item">
-                            <h2 class="accordion-header">
+                            <h3 class="accordion-header">
                                 <button class="accordion-button {{ $i === 0 ? '' : 'collapsed' }}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ $i + 1 }}" aria-expanded="{{ $i === 0 ? 'true' : 'false' }}">
                                     {{ $faq['q'] }}
                                 </button>
-                            </h2>
+                            </h3>
                             <div id="faq{{ $i + 1 }}" class="accordion-collapse collapse {{ $i === 0 ? 'show' : '' }}" data-bs-parent="#faqAccordion">
                                 <div class="accordion-body">
                                     {{ $faq['a'] }}
@@ -1615,8 +1658,8 @@
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="text-ice small fw-bold mb-1">Tanggal Lahir *</label>
-                                        <input type="date" name="birth_date" class="form-control form-control-youth" required>
+                                        <label for="joinBirthDate" class="text-ice small fw-bold mb-1">Tanggal Lahir *</label>
+                                        <input type="date" name="birth_date" id="joinBirthDate" class="form-control form-control-youth" required>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="text-ice small fw-bold mb-1">Email</label>
@@ -1737,19 +1780,21 @@
         </div>
     </div>
 
+    </main>
+
     <!-- FLOATING TWIBBON BUTTON (MIRIP BUTTON WHATSAPP) -->
-    <a href="/twibbon" class="floating-twibbon" title="Foto Twibbon Resmi DOT">
+    <a href="/twibbon" class="floating-twibbon fab-deferred" title="Foto Twibbon Resmi DOT" aria-label="Foto Twibbon Resmi DOT">
         <i class="fa-solid fa-camera-retro"></i>
         <span class="floating-twibbon-badge">Twibbon</span>
     </a>
 
     <!-- FLOATING WHATSAPP BUTTON -->
-    <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20mau%20tanya%20info%20ibadah%20DOT%20Teens%20dong!" target="_blank" class="floating-wa" title="Tanya Kami di WhatsApp">
+    <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20mau%20tanya%20info%20ibadah%20DOT%20Teens%20dong!" target="_blank" rel="noopener" class="floating-wa" title="Tanya Kami di WhatsApp" aria-label="Tanya kami di WhatsApp">
         <i class="fa-brands fa-whatsapp"></i>
     </a>
 
     <!-- BACK TO TOP BUTTON -->
-    <a href="#home" id="backToTop" class="back-to-top" title="Kembali ke atas">
+    <a href="#home" id="backToTop" class="back-to-top" title="Kembali ke atas" aria-label="Kembali ke atas">
         <i class="fa-solid fa-arrow-up"></i>
     </a>
 
@@ -1850,7 +1895,7 @@
             }
         @endphp
 
-        <div id="floatingEventPill" class="position-fixed bottom-0 start-0 m-3 z-3" style="cursor: pointer; max-width: calc(100vw - 30px);" onclick="openUpcomingPopup()">
+        <div id="floatingEventPill" class="position-fixed bottom-0 start-0 m-3 z-3 fab-deferred" style="cursor: pointer; max-width: calc(100vw - 100px);" onclick="openUpcomingPopup()" role="button" tabindex="0" aria-label="Info dan tiket {{ $featuredEvent->title }}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openUpcomingPopup();}">
             <div class="badge rounded-pill p-2 pe-3 d-flex align-items-center gap-2 shadow-lg" style="background: rgba(17, 34, 64, 0.95); border: 1px solid var(--cyan-electric); backdrop-filter: blur(10px); max-width: 100%;">
                 @if($bannerImage)
                     <img src="{{ $bannerImage }}" alt="Banner" class="rounded-circle flex-shrink-0" style="width: 32px; height: 32px; object-fit: cover; border: 2px solid var(--cyan-electric);">
@@ -1859,7 +1904,7 @@
                 @endif
                 <div class="text-start text-truncate" style="max-width: 240px;">
                     <div class="text-white fw-bold text-truncate" style="font-size: 12px;">{{ $featuredEvent->title }}</div>
-                    <div class="small text-info text-truncate" style="font-size: 10px;"><i class="fa-regular fa-calendar me-1"></i>{{ date('d M Y', strtotime($featuredEvent->event_date)) }} &bull; Klik untuk Info & Tiket</div>
+                    <div class="small text-info text-truncate" style="font-size: 10px;"><i class="fa-regular fa-calendar me-1"></i>{{ \Carbon\Carbon::parse($featuredEvent->event_date)->locale('id')->translatedFormat('d M Y') }} &bull; Klik untuk Info & Tiket</div>
                 </div>
             </div>
         </div>
@@ -1872,16 +1917,16 @@
                     <!-- BANNER POSTER EVENT RESMI -->
                     @if($bannerImage)
                         <div class="position-relative overflow-hidden text-center" style="background: #060D18;">
-                            <img src="{{ $bannerImage }}" alt="{{ $featuredEvent->title }} Banner" class="w-100" style="max-height: clamp(200px, 35vh, 320px); object-fit: cover; object-position: center 15%; display: block; cursor: pointer;" onclick="openLightbox('{{ $bannerImage }}', 'Poster Resmi {{ addslashes($featuredEvent->title) }}', true)" title="Klik untuk melihat poster penuh">
+                            <img src="{{ $bannerImage }}" alt="{{ $featuredEvent->title }} Banner" class="w-100" style="max-height: clamp(150px, 28vh, 320px); object-fit: cover; object-position: center 15%; display: block; cursor: pointer;" onclick="openLightbox('{{ $bannerImage }}', 'Poster Resmi {{ addslashes($featuredEvent->title) }}', true)" title="Klik untuk melihat poster penuh">
                             
                             <!-- Gradient Fade Overlay -->
                             <div class="position-absolute start-0 end-0 bottom-0" style="height: 100px; background: linear-gradient(to top, #112240 15%, rgba(17, 34, 64, 0.7) 60%, transparent 100%); pointer-events: none;"></div>
                             
-                            <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 shadow" data-bs-dismiss="modal" aria-label="Close" style="background-color: rgba(10, 22, 40, 0.75); border: 1px solid rgba(255,255,255,0.25); padding: 8px; border-radius: 50%; z-index: 10;"></button>
+                            <button type="button" class="position-absolute top-0 end-0 m-3 shadow d-flex align-items-center justify-content-center text-white" data-bs-dismiss="modal" aria-label="Tutup" style="background-color: rgba(10, 22, 40, 0.92); border: 2px solid rgba(255,255,255,0.85); border-radius: 50%; z-index: 10; width: 40px; height: 40px; font-size: 18px;"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
 
                             <div class="position-absolute bottom-0 start-0 m-3 z-1">
                                 <span class="badge rounded-pill px-3 py-1 fw-bold text-uppercase" style="background: linear-gradient(135deg, #F59E0B, #EF4444); color: #FFFFFF; font-size: 11px; letter-spacing: 1px; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.5);">
-                                    <i class="fa-solid fa-fire me-1 text-white"></i> Special Upcoming Event
+                                    <i class="fa-solid fa-fire me-1 text-white"></i> Acara Spesial
                                 </span>
                             </div>
 
@@ -1894,9 +1939,9 @@
                     <!-- Content Details -->
                     <div class="position-relative text-center px-4 pt-{{ $bannerImage ? '2' : '5' }} pb-4">
                         @if(!$bannerImage)
-                            <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+                            <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Tutup" style="opacity: 1;"></button>
                             <span class="badge rounded-pill px-3 py-2 fw-bold text-uppercase mb-3" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.25)); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.5); font-size: 11px; letter-spacing: 1px;">
-                                <i class="fa-solid fa-fire text-warning me-1"></i> Special Upcoming Event
+                                <i class="fa-solid fa-fire text-warning me-1"></i> Acara Spesial
                             </span>
                         @endif
 
@@ -1917,7 +1962,7 @@
                                 <div>
                                     <div class="small text-muted" style="font-size: 11px;">TANGGAL & WAKTU</div>
                                     <div class="fw-bold text-white" style="font-size: 14px;">
-                                        {{ date('l, d F Y', strtotime($featuredEvent->event_date)) }} &bull; {{ $featuredEvent->time_formatted }} WIB
+                                        {{ \Carbon\Carbon::parse($featuredEvent->event_date)->locale('id')->translatedFormat('l, d F Y') }} &bull; {{ $featuredEvent->time_formatted }} WIB
                                     </div>
                                 </div>
                             </div>
@@ -1940,7 +1985,7 @@
 
                         <!-- Tombol CTA -->
                         <div class="d-flex flex-column gap-2">
-                            <button type="button" class="btn py-3 fw-bold rounded-pill text-white shadow-lg" style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%); font-size: 15px;" onclick="openEventRegistration({{ $featuredEvent->id }}, '{{ addslashes($featuredEvent->title) }}', '{{ date('d M Y', strtotime($featuredEvent->event_date)) }}', '{{ $featuredEvent->time_formatted }} WIB', '{{ addslashes($featuredEvent->location) }}')">
+                            <button type="button" class="btn py-3 fw-bold rounded-pill text-white shadow-lg" style="background: linear-gradient(135deg, #0284C7 0%, #2563EB 100%); font-size: 15px;" onclick="openEventRegistration({{ $featuredEvent->id }}, '{{ addslashes($featuredEvent->title) }}', '{{ \Carbon\Carbon::parse($featuredEvent->event_date)->locale('id')->translatedFormat('d M Y') }}', '{{ $featuredEvent->time_formatted }} WIB', '{{ addslashes($featuredEvent->location) }}')">
                                 <i class="fa-solid fa-ticket me-2"></i> Daftar Sekarang (Dapatkan E-Tiket & QR)
                             </button>
                             <button type="button" class="btn btn-link text-secondary text-decoration-none small" data-bs-dismiss="modal">
@@ -2242,10 +2287,21 @@
             @if(isset($featuredEvent) && $featuredEvent)
                 const popupSeen = sessionStorage.getItem('dot_event_popup_seen');
                 if (!popupSeen && upcomingModalInstance) {
-                    setTimeout(() => {
-                        upcomingModalInstance.show();
+                    const showPopup = () => {
+                        if (sessionStorage.getItem('dot_event_popup_seen')) return;
                         sessionStorage.setItem('dot_event_popup_seen', 'true');
-                    }, 800);
+                        upcomingModalInstance.show();
+                    };
+                    if (window.matchMedia('(max-width: 767.98px)').matches) {
+                        // Di HP popup menutupi seluruh layar: tunggu sampai pengunjung sudah melewati hero
+                        const heroEl = document.getElementById('home');
+                        const popupObserver = new IntersectionObserver((entries) => {
+                            if (!entries[0].isIntersecting) { popupObserver.disconnect(); showPopup(); }
+                        }, { threshold: 0 });
+                        if (heroEl) popupObserver.observe(heroEl);
+                    } else {
+                        setTimeout(showPopup, 800);
+                    }
                 }
             @endif
 
@@ -2601,7 +2657,7 @@
                 isNavigatingToRegister = false;
                 openedFromUpcomingModal = false;
                 @if(isset($featuredEvent) && $featuredEvent)
-                    openEventRegistration({{ $featuredEvent->id }}, '{{ addslashes($featuredEvent->title) }}', '{{ date('d M Y', strtotime($featuredEvent->event_date)) }}', '{{ $featuredEvent->time_formatted }} WIB', '{{ addslashes($featuredEvent->location) }}');
+                    openEventRegistration({{ $featuredEvent->id }}, '{{ addslashes($featuredEvent->title) }}', '{{ \Carbon\Carbon::parse($featuredEvent->event_date)->locale('id')->translatedFormat('d M Y') }}', '{{ $featuredEvent->time_formatted }} WIB', '{{ addslashes($featuredEvent->location) }}');
                 @endif
             }, 300);
         }
@@ -2839,6 +2895,16 @@
                 prompt('Salin ayat berikut:', text);
             }
         }
+    </script>
+    <script>
+        // Tombol melayang sekunder (event & twibbon) muncul setelah hero terlewati
+        (() => {
+            const heroEl = document.getElementById('home');
+            if (!heroEl || !('IntersectionObserver' in window)) { document.body.classList.remove('hero-in-view'); return; }
+            new IntersectionObserver((entries) => {
+                document.body.classList.toggle('hero-in-view', entries[0].isIntersecting);
+            }, { threshold: 0.35 }).observe(heroEl);
+        })();
     </script>
 </body>
 </html>
