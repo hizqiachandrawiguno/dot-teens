@@ -214,7 +214,10 @@
                 </div>
             @endforeach
             <p class="tanya" style="margin: 0">Masih ada yang mau ditanya? <a href="https://wa.me/6285173280626?text=Halo%20kak,%20aku%20mau%20tanya%20info%20ibadah%20DOT%20Teens%20dong!" target="_blank" rel="noopener"><strong>Chat kakak DOT di WhatsApp</strong></a></p>
-            <a href="/datang" class="tombol" style="margin-top: 26px">Aku mau datang Minggu ini</a>
+            <div class="baris" style="margin-top: 26px">
+                <a href="/datang" class="tombol">Aku mau datang Minggu ini</a>
+                <a href="/ajak" class="tautan">Ajak teman</a>
+            </div>
         </div>
     </div>
 </section>

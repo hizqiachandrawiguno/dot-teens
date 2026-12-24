@@ -265,6 +265,9 @@
                 <a href="/admin/kas" class="btn btn-sm fw-bold rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5 shadow" style="font-size: 0.8rem; background: linear-gradient(135deg, #10B981, #059669); border: none; color: #FFFFFF !important;">
                     <i class="fa-solid fa-scale-balanced" style="color: #FFFFFF;"></i> <span>Cashflow & Kas</span>
                 </a>
+                @if (in_array($user->role, ['super_admin', 'div_sosmed']))
+                <a href="{{ route('admin.statistik') }}" class="btn btn-sm btn-outline-info fw-bold rounded-pill px-3 py-1.5" style="font-size: 0.8rem;">Statistik</a>
+                @endif
                 @if (in_array($user->role, ['super_admin', 'div_cell']))
                 <a href="{{ route('admin.tamu') }}" class="btn btn-sm btn-outline-info fw-bold rounded-pill px-3 py-1.5" style="font-size: 0.8rem;">Tamu baru</a>
                 @endif

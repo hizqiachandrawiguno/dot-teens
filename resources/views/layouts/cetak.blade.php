@@ -225,6 +225,7 @@
         <div>
             <a href="/orang-tua">Untuk orang tua</a>
             <a href="/about">Cerita DOT dan pengurusnya</a>
+            <a href="/ajak">Ajak teman</a>
             <a href="/twibbon">Twibbon</a>
             <a href="/privasi">Kebijakan Privasi</a>
             @auth

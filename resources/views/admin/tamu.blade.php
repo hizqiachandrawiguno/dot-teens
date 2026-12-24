@@ -29,6 +29,15 @@
         <ul>@foreach ($berikutnya as $t) @include('admin.tamu-baris') @endforeach</ul>
     @endif
 
+    @if ($pengajak->isNotEmpty())
+        <h2 class="info">Yang mengajak teman</h2>
+        <ul>
+            @foreach ($pengajak as $p)
+                <li><p class="info">{{ $p['nama'] }}</p><p>mengajak {{ $p['jumlah'] }}, sudah datang {{ $p['datang'] }}</p></li>
+            @endforeach
+        </ul>
+    @endif
+
     @foreach ($lalu as $hari => $daftar)
         <h2 class="info">{{ \Carbon\Carbon::parse($hari)->locale('id')->translatedFormat('l, j F Y') }}: {{ $daftar->whereNotNull('arrived_at')->count() }} dari {{ $daftar->count() }} datang</h2>
         <ul>@foreach ($daftar as $t) @include('admin.tamu-baris') @endforeach</ul>
