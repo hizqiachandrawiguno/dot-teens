@@ -10,7 +10,6 @@ class StatistikController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless(in_array(auth()->user()->role, ['super_admin', 'div_sosmed'], true), 403);
         Kunjungan::ensureTableExists();
         Visitor::ensureTableExists();
 
