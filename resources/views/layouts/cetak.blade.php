@@ -177,7 +177,7 @@
             .kaki .w { padding-top: 40px; }
             @keyframes ayun { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
             /* Di layar laptop kecil menunya sudah penuh sampai dekat logo */
-            @media (min-width: 1081px) and (max-width: 1279px) { .gantungan { display: none; } }
+            @media (min-width: 1081px) and (max-width: 1279px) { .gantungan { left: 178px; width: 104px; } }
             @media (max-width: 820px) { .gantungan { left: 128px; width: 104px; } }
             @media (prefers-reduced-motion: reduce) { .gantungan { animation: none; } }
             @media print { .gantungan { display: none; } }

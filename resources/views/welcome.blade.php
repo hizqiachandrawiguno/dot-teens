@@ -27,7 +27,9 @@
         .geng .orang { position: relative; display: block; width: 104%; max-width: none; }
         .geng .titik { position: absolute; right: -170px; top: -20px; width: 66%; max-width: none; }
 
-        /* Ucapan Natal, tampil menurut resources/data/natal.php */
+        /* Aksen Natal, tampil menurut resources/data/natal.php */
+        .untai-awal { height: 140px; margin-top: 2px; background: url('{{ asset('images/cetak/natal-untai-terang.svg') }}') 50% 0 repeat-x; }
+        .untai-awal + #home .judul { padding-top: 6px; }
         .natal { background: #2C5A3C; color: var(--putih); padding: 90px 0 100px; margin: -14px 0; position: relative; z-index: 1; }
         .natal .w { display: grid; grid-template-columns: 7fr 5fr; gap: 70px; align-items: end; }
         .natal .judul { font-size: min(14vw, 180px); }
@@ -82,6 +84,7 @@
         #tiketMelayang { position: fixed; left: 14px; bottom: 14px; z-index: 30; max-width: calc(100vw - 28px); font-size: 19px; padding: 12px 20px 13px; background: var(--tinta); }
         #tiketMelayang:hover { background: var(--merah); }
 
+        @media (max-width: 1279px) { .panggung { margin-top: 0; } }
         @media (max-width: 1080px) {
             #join .dua { gap: 50px; }
             .panggung { grid-template-columns: 330px minmax(0, 1fr); margin-top: 0; }
@@ -105,6 +108,7 @@
             #cells .judul { font-size: 18vw; }
             .poster article { margin-bottom: 54px; }
             .poster article:nth-child(even) { width: 84%; margin-left: auto; }
+            .untai-awal { height: 105px; margin-top: -12px; background-size: 540px 105px; }
             .natal { padding: 70px 0 76px; }
             .natal .w { display: block; }
             .natal .judul { font-size: 21vw; }
@@ -147,6 +151,9 @@
 @endphp
 
 @section('content')
+@if (require resource_path('data/natal.php'))
+<div class="untai-awal" aria-hidden="true"></div>
+@endif
 <section id="home" class="w">
     <h1 class="judul merah"><span>Minggu <span class="siang">siang</span></span><span class="menjorok">Kita <span class="siang">kumpul</span></span></h1>
     <img class="merpati" src="{{ asset('images/cetak/merpati.webp') }}" alt="" width="420" height="369">
