@@ -10,6 +10,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\CashController;
 use App\Http\Controllers\VisitorController;
+use App\Http\Controllers\StatistikController;
 use App\Support\Kalender;
 
 // ==========================================
@@ -52,6 +53,7 @@ Route::view('/orang-tua', 'orang-tua')->name('parents');
 // "Pertama kali datang?" untuk tamu baru
 Route::get('/datang', [VisitorController::class, 'create'])->name('datang');
 Route::post('/datang', [VisitorController::class, 'store']);
+Route::get('/ajak', [VisitorController::class, 'ajak'])->name('ajak');
 
 // Berkas "Simpan ke kalender"
 $kirimKalender = fn (array $k) => response(Kalender::ics($k), 200, [
@@ -99,6 +101,7 @@ Route::get('/sitemap.xml', function () {
         ['/about', null, 'monthly', '0.7'],
         ['/twibbon', null, 'monthly', '0.5'],
         ['/datang', null, 'monthly', '0.8'],
+        ['/ajak', null, 'monthly', '0.5'],
         ['/orang-tua', null, 'monthly', '0.6'],
         ['/privasi', null, 'yearly', '0.3'],
     ];
@@ -347,6 +350,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/tamu', [VisitorController::class, 'index'])->name('admin.tamu');
     Route::post('/admin/tamu/{visitor}/datang', [VisitorController::class, 'toggle'])->name('admin.tamu.toggle')->whereNumber('visitor');
     Route::delete('/admin/tamu/{visitor}', [VisitorController::class, 'destroy'])->name('admin.tamu.delete')->whereNumber('visitor');
+
+    // Statistik pengunjung website
+    Route::get('/admin/statistik', [StatistikController::class, 'index'])->name('admin.statistik');
 
     // Fitur Divisi Pastoral
     Route::get('/admin/pastoral', [AdminController::class, 'pastoralDashboard']);

@@ -28,7 +28,9 @@
             <ul>
                 <li><strong>Form "Daftar Anggota Baru" dan form Fire Cell:</strong> nama, nomor WhatsApp, tanggal lahir, alamat,
                     dan bila diisi: email, Instagram, hobi, asal sekolah, Fire Cell, serta nama dan nomor orang tua/wali.</li>
-                <li><strong>Form "Pertama kali?":</strong> nama, nomor WhatsApp, dan tahun lahir, supaya kamu bisa disambut saat datang.</li>
+                <li><strong>Form "Pertama kali?":</strong> nama, nomor WhatsApp, dan tahun lahir, supaya kamu bisa disambut saat datang.
+                    Kalau kamu membuka link undangan teman, nama panggilan temanmu ikut tercatat.</li>
+                <li><strong>Jumlah kunjungan:</strong> kami menghitung berapa kali halaman dibuka dan asalnya (misalnya Instagram), tanpa mencatat siapa kamu.</li>
                 <li><strong>Pendaftaran acara (e-tiket):</strong> nama, nomor WhatsApp, kategori peserta, dan bila diisi: email, asal, dan catatan.</li>
                 <li><strong>Pokok doa:</strong> isi doa dan nama (boleh dikosongkan).</li>
                 <li><strong>Kehadiran:</strong> catatan saat tiket atau kehadiranmu dipindai di ibadah atau acara.</li>

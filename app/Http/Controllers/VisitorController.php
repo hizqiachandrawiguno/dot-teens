@@ -12,9 +12,15 @@ class VisitorController extends Controller
     /** Yang boleh membuka daftar tamu. */
     private const PENYAMBUT = ['super_admin', 'volunteer', 'div_pastoral', 'div_cell'];
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('datang', ['minggu' => Kalender::mingguIni()]);
+        return view('datang', ['minggu' => Kalender::mingguIni(), 'pengajak' => self::namaPengajak($request->query('ajak'))]);
+    }
+
+    /** Halaman pembuat undangan. */
+    public function ajak(Request $request)
+    {
+        return view('ajak', ['nama' => self::namaPengajak($request->query('nama'))]);
     }
 
     public function store(Request $request)
@@ -41,7 +47,8 @@ class VisitorController extends Controller
         // Mengisi dua kali tidak membuat dua tamu
         Visitor::updateOrCreate(
             ['phone' => self::nomorWa($data['phone']), 'name' => $data['name'], 'visit_date' => $minggu->toDateString()],
-            ['birth_year' => $data['birth_year'], 'consent_at' => now()],
+            ['birth_year' => $data['birth_year'], 'consent_at' => now()]
+                + array_filter(['invited_by' => self::namaPengajak($request->input('ajak'))]),
         );
 
         return redirect()->route('datang')->with('tamu', $data['name']);
@@ -60,6 +67,9 @@ class VisitorController extends Controller
             'minggu' => $minggu,
             'berikutnya' => $berikutnya,
             'lalu' => $lalu->groupBy(fn ($t) => $t->visit_date->toDateString()),
+            'pengajak' => $tamu->whereNotNull('invited_by')->groupBy(fn ($t) => mb_strtolower($t->invited_by))
+                ->map(fn ($g) => ['nama' => $g->first()->invited_by, 'jumlah' => $g->count(), 'datang' => $g->whereNotNull('arrived_at')->count()])
+                ->sortByDesc('jumlah')->take(10),
             'fireCells' => require resource_path('data/firecell.php'),
         ]);
     }
@@ -91,6 +101,14 @@ class VisitorController extends Controller
     private static function nomorWa(string $nomor): string
     {
         return '62' . preg_replace('/^(62|0)/', '', preg_replace('/\D/', '', $nomor));
+    }
+
+    /** Nama dari link undangan. Siapa pun bisa mengubah link, jadi hanya huruf yang diterima. */
+    private static function namaPengajak(mixed $nama): ?string
+    {
+        $nama = is_string($nama) ? trim($nama) : '';
+
+        return preg_match("/^\p{L}[\p{L}\p{M} .'-]{0,29}$/u", $nama) ? $nama : null;
     }
 
     private function khususPenyambut(): void

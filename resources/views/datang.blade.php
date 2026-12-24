@@ -19,7 +19,7 @@
             <p class="tulis">kami tunggu di pintu ya</p>
         @else
             <h1 class="judul merah">Pertama<br> kali?</h1>
-            <p class="tulis">bilang dulu, nanti ada yang nungguin</p>
+            <p class="tulis">{{ $pengajak ? "diajak {$pengajak} ya? asik, sini ikut" : 'bilang dulu, nanti ada yang nungguin' }}</p>
         @endif
         <img class="merpati" src="{{ asset('images/cetak/merpati.webp') }}" alt="" width="420" height="369">
     </div>
@@ -36,11 +36,13 @@
             <a href="https://wa.me/6285173280626?text={{ rawurlencode($pesanWa) }}" target="_blank" rel="noopener" class="tombol">Chat WhatsApp DOT</a>
             <div class="baris" style="margin-top: 6px">
                 @include('partials.simpan-kalender', ['kalender' => \App\Support\Kalender::ibadah()])
+                <a href="{{ route('ajak', ['nama' => $nama]) }}" class="tautan">Ajak teman juga</a>
                 <a href="/#faq" class="tautan">Baca dulu yang sering ditanya</a>
             </div>
         @else
             <form action="{{ route('datang') }}" method="POST" id="formDatang">
                 @csrf
+                @if ($pengajak)<input type="hidden" name="ajak" value="{{ $pengajak }}">@endif
                 <div class="isi">
                     <label for="name">Nama</label>
                     <input id="name" name="name" value="{{ old('name') }}" maxlength="100" autocomplete="name" required @error('name') aria-invalid="true" aria-describedby="salahNama" @enderror>
