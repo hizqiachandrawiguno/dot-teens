@@ -58,6 +58,7 @@
         <div>
             <p>
                 Saat mendaftar, anak di bawah 18 tahun menyatakan bahwa orang tua/wali sudah tahu dan mengizinkan.
+                Yang ditanyakan antara lain alamat, kelas dan sekolah, serta nomor Bapak/Ibu, diisi saat anak pertama kali absen di gereja.
                 Data hanya dipakai pengurus DOT untuk menghubungi, memasukkan ke Fire Cell, dan pendampingan, tidak dijual
                 atau dibagikan ke pihak luar. Bapak/Ibu dapat meminta melihat, memperbaiki, atau menghapus data anak kapan saja.
                 Selengkapnya di <a href="/privasi">Kebijakan Privasi</a>.

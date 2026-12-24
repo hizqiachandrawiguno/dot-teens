@@ -23,7 +23,8 @@ class PublicPagesTest extends TestCase
 
     public function test_cells_form_confirms_registration_and_keeps_input_on_error(): void
     {
-        $data = ['name' => 'Teman Baru', 'phone_number' => '0812', 'birth_date' => '2010-05-01', 'fire_cell' => 'Awesome'];
+        $data = ['name' => 'Teman Baru', 'nickname' => 'Teman', 'phone_number' => '081234567890', 'birth_date' => '2010-05-01', 'fire_cell' => 'Awesome',
+            'address' => 'Jl. Contoh 1', 'district' => 'Beji', 'grade' => '9', 'school' => 'SMPN 1', 'interests' => ['musik'], 'parent_name' => 'Ibu', 'parent_phone' => '081299990000'];
 
         $this->from('/cells')->followingRedirects()->post('/join-us', $data)
             ->assertSee('Centang persetujuan')

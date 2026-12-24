@@ -59,4 +59,8 @@
         </form>
     </section>
 </div>
+
+@if (auth()->user()->role === 'super_admin')
+    <p style="margin-top: 34px"><a class="tautan" href="{{ route('admin.kosongkan') }}">Cadangkan dan kosongkan data jemaat</a></p>
+@endif
 @endsection

@@ -156,6 +156,59 @@ class JemaatController extends Controller
         return back()->with('success', "{$member->name} {$ket}.");
     }
 
+    public function kosongkan()
+    {
+        return view('admin.jemaat.kosongkan', ['jemaat' => Member::count(), 'absen' => Attendance::count(), 'sudah' => array_filter(['jemaat' => $this->cadanganSah('jemaat'), 'absen' => $this->cadanganSah('absen')])]);
+    }
+
+    public function cadangan(string $jenis)
+    {
+        session(["cadangan.{$jenis}" => now()->timestamp]);
+        ActivityLog::catat('CADANGKAN JEMAAT', "mengunduh cadangan {$jenis}");
+
+        return Csv::unduh("cadangan-{$jenis}-dot-" . now()->toDateString() . '.csv',
+            $jenis === 'jemaat' ? $this->barisJemaat(Member::withMax('attendances', 'attendance_date')->orderBy('name')->get()) : $this->barisAbsen());
+    }
+
+    /** Hanya jemaat dan absennya. Kas, acara, peserta, tamu, foto, doa, dan akun pengurus tidak disentuh. */
+    public function hapusSemua(Request $request)
+    {
+        if (! $this->cadanganSah('jemaat') || ! $this->cadanganSah('absen')) {
+            return back()->with('error', 'Unduh dulu kedua cadangan yang terbaru. Cadangan berlaku satu jam, dan harus diulang kalau ada data yang berubah.');
+        }
+        $request->validate(['kata' => 'required|in:HAPUS SEMUA'], ['kata.*' => 'Ketik HAPUS SEMUA dengan huruf besar.']);
+
+        [$jemaat, $absen] = DB::transaction(function () {
+            $jumlah = [Member::count(), Attendance::count()];
+            Attendance::query()->delete();
+            Member::query()->delete();
+
+            return $jumlah;
+        });
+        session()->forget('cadangan');
+        ActivityLog::catat('KOSONGKAN JEMAAT', "mengosongkan {$jemaat} jemaat dan {$absen} catatan absen");
+
+        return redirect()->route('admin.kosongkan')->with('success', "{$jemaat} jemaat dan {$absen} catatan absen sudah dihapus. Simpan baik-baik kedua berkas cadangannya.");
+    }
+
+    /** Diunduh paling lama satu jam lalu, dan belum ada data yang berubah sesudahnya. */
+    private function cadanganSah(string $jenis): bool
+    {
+        $saat = session("cadangan.{$jenis}");
+        if (! $saat || now()->timestamp - $saat > 3600) return false;
+        $terakhir = ($jenis === 'jemaat' ? Member::class : Attendance::class)::max('updated_at');
+
+        return ! $terakhir || strtotime($terakhir) <= $saat;
+    }
+
+    private function barisAbsen(): iterable
+    {
+        yield ['Tanggal', 'Nama Lengkap', 'WhatsApp', 'Dicatat'];
+        foreach (Attendance::with('member')->orderBy('attendance_date')->orderBy('id')->lazy() as $a) {
+            yield [substr($a->attendance_date, 0, 10), $a->member?->name, $a->member?->phone_number, $a->created_at?->format('Y-m-d H:i')];
+        }
+    }
+
     /** Saringan halaman data jemaat: [isi saringan, orang yang cocok]. */
     private function saring(Request $request): array
     {

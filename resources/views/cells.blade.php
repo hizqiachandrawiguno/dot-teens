@@ -84,7 +84,7 @@
     <div class="w dua">
         <div>
             <h2 class="judul merah">Masuk<br>Fire Cell</h2>
-            <p style="margin: 30px 0 0; max-width: 420px">Isi datamu. Belum tahu mau masuk yang mana? Kosongkan saja, nanti kakak pengurus yang carikan sesuai tahun lahirmu.</p>
+            <p style="margin: 30px 0 0; max-width: 420px">Isi datamu. Belum tahu mau masuk yang mana? Pilih "Belum punya", nanti kakak pengurus yang carikan sesuai tahun lahirmu.</p>
         </div>
         <div>
             @if (session('join_success'))
@@ -93,24 +93,11 @@
             @if (session('error'))
                 <div class="pesan merah" role="alert" data-pesan>{{ session('error') }}</div>
             @endif
-            @if ($errors->hasAny(['name', 'phone_number', 'birth_date', 'consent']))
-                <div class="pesan merah" data-pesan>@include('partials.form-errors')</div>
-            @endif
-            <form action="{{ route('join.submit') }}" method="POST" id="joinCellForm">
+            @include('partials.form-errors')
+            <form action="{{ route('join.submit') }}" method="POST" id="joinCellForm" data-langkah>
                 @csrf
-                <div class="isi"><label for="cNama">Nama lengkap</label><input id="cNama" name="name" value="{{ old('name') }}" autocomplete="name" maxlength="255" required></div>
-                <div class="isi"><label for="cWa">Nomor WhatsApp</label><input id="cWa" name="phone_number" type="tel" value="{{ old('phone_number') }}" autocomplete="tel" maxlength="20" placeholder="0812..." required></div>
-                <div class="isi"><label for="cLahir">Tanggal lahir</label><input id="cLahir" name="birth_date" type="date" value="{{ old('birth_date') }}" autocomplete="bday" required></div>
-                <div class="isi"><label for="cCell">Fire Cell</label>
-                    <select id="cCell" name="fire_cell">
-                        <option value="">Belum tahu, carikan saja</option>
-                        @foreach ($fireCells as $cell)
-                            <option value="{{ $cell['nama'] }}" @selected(old('fire_cell') === $cell['nama'])>{{ $cell['nama'] }} ({{ $lahir($cell) }})</option>
-                        @endforeach
-                    </select></div>
-                <div class="isi"><label for="cAlamat">Alamat <span class="opsional">(boleh kosong)</span></label><textarea id="cAlamat" name="address" rows="2" autocomplete="street-address" placeholder="Contoh: Sawangan Permai">{{ old('address') }}</textarea></div>
-                @include('partials.join-consent', ['id' => 'joinConsentCell'])
-                <button type="submit" class="tombol">Kirim</button>
+                @include('partials.isian-jemaat', ['awal' => 'c'])
+                <div class="baris"><button class="tombol">Kirim</button><button type="button" class="tautan" data-mundur hidden>Kembali</button></div>
             </form>
         </div>
     </div>

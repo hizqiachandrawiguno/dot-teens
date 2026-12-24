@@ -342,6 +342,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/user/reject/{id}', [AdminController::class, 'rejectUser']);
         Route::post('/admin/user/delete/{id}', [AdminController::class, 'destroyUser']);
         Route::post('/admin/user/role/{id}', [AdminController::class, 'updateUserRole']);
+        Route::get('/admin/pastoral/kosongkan', [JemaatController::class, 'kosongkan'])->name('admin.kosongkan');
+        Route::delete('/admin/pastoral/kosongkan', [JemaatController::class, 'hapusSemua']);
+        Route::get('/admin/pastoral/cadangan/{jenis}', [JemaatController::class, 'cadangan'])->name('admin.cadangan')->whereIn('jenis', ['jemaat', 'absen']);
         Route::post('/admin/pintu/qr/ganti', [PintuController::class, 'gantiQr'])->name('admin.pintu.qr.ganti');
     });
 

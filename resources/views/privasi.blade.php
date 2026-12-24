@@ -19,21 +19,24 @@
             Ini Kebijakan Privasi kami: data apa saja yang dikumpulkan website DRP Outstanding Teens (DOT) GBI ERC Sawangan,
             untuk apa dipakai, dan bagaimana kamu atau orang tuamu bisa meminta data itu diubah atau dihapus.
         </p>
-        <p>Terakhir diperbarui: 24 Desember 2026</p>
+        <p>Terakhir diperbarui: 25 Desember 2026</p>
     </header>
 
     <section class="bab">
         <h2 class="info">Data yang kami kumpulkan</h2>
         <div>
             <ul>
-                <li><strong>Form "Daftar Anggota Baru" dan form Fire Cell:</strong> nama, nomor WhatsApp, tanggal lahir, alamat,
-                    dan bila diisi: email, Instagram, hobi, asal sekolah, Fire Cell, serta nama dan nomor orang tua/wali.</li>
+                <li><strong>Form gabung, form Fire Cell, dan absen pertama kali:</strong> nama, nama panggilan, tanggal lahir, nomor WhatsApp,
+                    alamat dan kecamatan, kelas dan nama sekolah, Fire Cell, minat pelayanan, nama dan nomor WhatsApp orang tua/wali,
+                    serta Instagram kalau diisi.</li>
                 <li><strong>Form "Pertama kali?":</strong> nama, nomor WhatsApp, dan tahun lahir, supaya kamu bisa disambut saat datang.
                     Kalau kamu membuka link undangan teman, nama panggilan temanmu ikut tercatat.</li>
                 <li><strong>Jumlah kunjungan:</strong> kami menghitung berapa kali halaman dibuka dan asalnya (misalnya Instagram), tanpa mencatat siapa kamu.</li>
                 <li><strong>Pendaftaran acara (e-tiket):</strong> nama, nomor WhatsApp, kategori peserta, dan bila diisi: email, asal, dan catatan.</li>
                 <li><strong>Pokok doa:</strong> isi doa dan nama (boleh dikosongkan).</li>
-                <li><strong>Kehadiran:</strong> catatan saat tiket atau kehadiranmu dipindai di ibadah atau acara.</li>
+                <li><strong>Kehadiran:</strong> tanggal dan jam saat kamu absen lewat QR di pintu, dicatat pengurus, atau tiketmu dipindai di acara.</li>
+                <li><strong>HP yang kamu pakai absen:</strong> kami menyimpan kode acak di HP itu paling lama satu tahun, supaya minggu berikutnya kamu
+                    tinggal menekan satu tombol. Isian yang belum terkirim juga tersimpan di HP itu sampai kamu selesai. Centang "HP pinjaman" kalau tidak mau diingat.</li>
             </ul>
             <p>
                 Foto yang kamu pakai di halaman Twibbon diproses di HP/laptopmu sendiri dan tidak dikirim ke server kami.
@@ -60,6 +63,10 @@
             <p>
                 Hanya pengurus DOT yang bertugas (tim penyambut, tim pastoral, ketua Fire Cell, tim acara, dan bendahara sesuai tugasnya)
                 yang bisa membuka data, melalui halaman admin yang memakai login.
+            </p>
+            <p>
+                Alamat dan data orang tua/wali hanya bisa dibuka tim pastoral dan penanggung jawab website.
+                Tim penyambut di pintu hanya melihat nama, kelas, dan jam kamu datang.
             </p>
         </div>
     </section>
