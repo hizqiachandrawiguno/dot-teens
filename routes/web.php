@@ -10,6 +10,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\CashController;
 use App\Http\Controllers\VisitorController;
+use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\StatistikController;
 use App\Support\Kalender;
 
@@ -317,22 +318,30 @@ Route::get('/install-kas', function () {
 // ==========================================
 Route::middleware('auth')->group(function () {
     
-    // Halaman Utama Dashboard Admin
-    Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
-    
-    // Fitur Super Admin (Persetujuan & Peran Akun)
-    Route::post('/admin/user/approve/{id}', [AdminController::class, 'approveUser']);
-    Route::post('/admin/user/reject/{id}', [AdminController::class, 'rejectUser']);
-    Route::post('/admin/user/delete/{id}', [App\Http\Controllers\AdminController::class, 'destroyUser']);
-    Route::post('/admin/user/role/{id}', [AdminController::class, 'updateUserRole']);
+    // Halaman Utama Dashboard Admin (tiap divisi diarahkan ke ruangnya)
+    Route::get('/admin/dashboard', [PengurusController::class, 'beranda'])->name('dashboard');
 
-    // Fitur Divisi Cell
-    Route::get('/admin/member/invite/{id}', [AdminController::class, 'sendInvitationWA']); // <-- BARU: Fitur Kirim WA
-    Route::post('/admin/update-status/{id}', [AdminController::class, 'updateStatus']);
-    Route::post('/admin/cell-schedule/add', [AdminController::class, 'storeCellSchedule']);
-    Route::get('/admin/cell-schedule/edit/{id}', [AdminController::class, 'editCellSchedule']);
-    Route::post('/admin/cell-schedule/update/{id}', [AdminController::class, 'updateCellSchedule']);
-    Route::post('/admin/cell-schedule/delete/{id}', [AdminController::class, 'deleteCellSchedule']);
+    // Super Admin: akun pengurus dan catatan aktivitas (CCTV)
+    Route::middleware('peran')->group(function () {
+        Route::get('/admin/pengurus', [PengurusController::class, 'akun'])->name('admin.pengurus');
+        Route::get('/admin/aktivitas', [PengurusController::class, 'aktivitas'])->name('admin.aktivitas');
+        Route::post('/admin/user/approve/{id}', [AdminController::class, 'approveUser']);
+        Route::post('/admin/user/reject/{id}', [AdminController::class, 'rejectUser']);
+        Route::post('/admin/user/delete/{id}', [AdminController::class, 'destroyUser']);
+        Route::post('/admin/user/role/{id}', [AdminController::class, 'updateUserRole']);
+    });
+
+    // Divisi Cell: anggota baru dan jadwal Fire Cell
+    Route::middleware('peran:div_cell')->group(function () {
+        Route::get('/admin/anggota', [PengurusController::class, 'anggota'])->name('admin.anggota');
+        Route::get('/admin/member/invite/{id}', [AdminController::class, 'sendInvitationWA']); // Kirim WA
+        Route::post('/admin/update-status/{id}', [AdminController::class, 'updateStatus']);
+        Route::get('/admin/jadwal-cell', [PengurusController::class, 'jadwal'])->name('admin.jadwal');
+        Route::post('/admin/cell-schedule/add', [AdminController::class, 'storeCellSchedule']);
+        Route::get('/admin/cell-schedule/edit/{id}', [PengurusController::class, 'jadwal'])->whereNumber('id');
+        Route::post('/admin/cell-schedule/update/{id}', [AdminController::class, 'updateCellSchedule']);
+        Route::post('/admin/cell-schedule/delete/{id}', [AdminController::class, 'deleteCellSchedule']);
+    });
 
     // Fitur Divisi Acara
     Route::post('/admin/event/add', [AdminController::class, 'storeEvent']);
@@ -340,19 +349,22 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/event/update/{id}', [AdminController::class, 'updateEvent']);
     Route::post('/admin/event/delete/{id}', [AdminController::class, 'deleteEvent']);
 
-    // Fitur Divisi Sosmed
-    Route::post('/admin/gallery/add', [AdminController::class, 'storeGallery']);
-    Route::post('/admin/gallery/delete/{id}', [AdminController::class, 'deleteGallery']);
-    Route::post('/admin/twibbon/upload', [AdminController::class, 'uploadTwibbonFrame'])->name('admin.twibbon.upload');
-    Route::post('/admin/twibbon/reset', [AdminController::class, 'resetTwibbonFrame'])->name('admin.twibbon.reset');
+    // Divisi Sosmed: foto, twibbon, statistik website
+    Route::middleware('peran:div_sosmed')->group(function () {
+        Route::get('/admin/foto', [PengurusController::class, 'foto'])->name('admin.foto');
+        Route::post('/admin/gallery/add', [AdminController::class, 'storeGallery']);
+        Route::post('/admin/gallery/delete/{id}', [AdminController::class, 'deleteGallery']);
+        Route::post('/admin/twibbon/upload', [AdminController::class, 'uploadTwibbonFrame'])->name('admin.twibbon.upload');
+        Route::post('/admin/twibbon/reset', [AdminController::class, 'resetTwibbonFrame'])->name('admin.twibbon.reset');
+        Route::get('/admin/statistik', [StatistikController::class, 'index'])->name('admin.statistik');
+    });
 
     // Tamu baru dari halaman "Pertama kali datang?"
-    Route::get('/admin/tamu', [VisitorController::class, 'index'])->name('admin.tamu');
-    Route::post('/admin/tamu/{visitor}/datang', [VisitorController::class, 'toggle'])->name('admin.tamu.toggle')->whereNumber('visitor');
-    Route::delete('/admin/tamu/{visitor}', [VisitorController::class, 'destroy'])->name('admin.tamu.delete')->whereNumber('visitor');
-
-    // Statistik pengunjung website
-    Route::get('/admin/statistik', [StatistikController::class, 'index'])->name('admin.statistik');
+    Route::middleware('peran:volunteer,div_pastoral,div_cell')->group(function () {
+        Route::get('/admin/tamu', [VisitorController::class, 'index'])->name('admin.tamu');
+        Route::post('/admin/tamu/{visitor}/datang', [VisitorController::class, 'toggle'])->name('admin.tamu.toggle')->whereNumber('visitor');
+    });
+    Route::delete('/admin/tamu/{visitor}', [VisitorController::class, 'destroy'])->name('admin.tamu.delete')->whereNumber('visitor')->middleware('peran:div_pastoral');
 
     // Fitur Divisi Pastoral
     Route::get('/admin/pastoral', [AdminController::class, 'pastoralDashboard']);

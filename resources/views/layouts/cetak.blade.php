@@ -189,6 +189,7 @@
 <a href="#konten" class="lompat">Langsung ke isi</a>
 <svg aria-hidden="true" width="0" height="0" style="position: absolute"><filter id="tinta" x="-2%" y="-5%" width="104%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4"/></filter></svg>
 
+@section('kepala-halaman')
 <header class="w kepala">
     <a href="/" class="logo"><img src="{{ asset('images/logo.png') }}" alt="DOT Teens, beranda" width="150" height="150"></a>
     @if ($natal)<img class="gantungan" src="{{ asset('images/cetak/natal-gantung.svg') }}" alt="" width="156" height="100">@endif
@@ -205,11 +206,13 @@
         @endauth
     </nav>
 </header>
+@show
 
 <main id="konten">
 @yield('content')
 </main>
 
+@section('kaki-halaman')
 <footer class="kaki" id="lokasi">
     <div class="w">
         <div>
@@ -236,6 +239,7 @@
         </div>
     </div>
 </footer>
+@show
 
 @stack('kotak')
 <script>

@@ -14,57 +14,6 @@ use Illuminate\Database\Schema\Blueprint;
 
 class AdminController extends Controller
 {
-    public function dashboard() 
-    {
-        $user = auth()->user();
-
-        // 1. CEK ROLE KHUSUS
-        if ($user->role == 'volunteer') {
-            return redirect('/scanner');
-        }
-
-        if ($user->role == 'div_pastoral') {
-            return redirect('/admin/pastoral');
-        }
-
-        if ($user->role == 'div_prayer') {
-            return redirect('/admin/prayer');
-        }
-
-        if ($user->role == 'bendahara') {
-            return redirect('/admin/kas');
-        }
-
-        // 2. JIKA YANG LOGIN SUPER ADMIN ATAU DIVISI LAIN
-        $members = Member::all();
-        $cellSchedules = CellSchedule::all();
-        $galleries = Gallery::latest()->get(); 
-        
-        $stats = [
-            'total_jemaat' => $members->count(),
-            'total_event' => Event::count(),
-            'total_foto' => $galleries->count(),
-            'pending_users' => User::where('status', 'pending')->get()
-        ];
-
-        // Pastikan tabel activity_logs sudah ada agar tidak error di server live
-        if (!Schema::hasTable('activity_logs')) {
-            Schema::create('activity_logs', function (Blueprint $table) {
-                $table->id();
-                $table->string('user_name');
-                $table->string('role');
-                $table->string('action');
-                $table->text('description');
-                $table->timestamps();
-            });
-        }
-
-        // AMBIL DATA CCTV UNTUK SUPER ADMIN (50 Aktivitas Terbaru)
-        $cctv_logs = ActivityLog::latest()->take(50)->get();
-        
-        return view('admin.dashboard', compact('user', 'stats', 'cellSchedules', 'members', 'galleries', 'cctv_logs'));
-    }
-
     // --- FUNGSI SUPER ADMIN: APPROVE / REJECT AKUN ---
     public function approveUser($id) {
         if (auth()->user()->role !== 'super_admin') {
@@ -162,6 +111,11 @@ class AdminController extends Controller
             'image.image' => 'File yang diunggah harus berupa file gambar.',
             'image.mimes' => 'Format gambar yang didukung: JPEG, PNG, JPG, atau WEBP.',
         ]);
+
+        // Kolom ini tidak pernah dibuat oleh migrasi, jadi dipastikan ada sebelum menyimpan
+        if (! Schema::hasColumn('galleries', 'drive_link')) {
+            Schema::table('galleries', fn ($table) => $table->string('drive_link')->nullable());
+        }
 
         $imageName = time().'.'.$request->image->extension();  
         $request->image->move(public_path('uploads/gallery'), $imageName);
@@ -309,21 +263,29 @@ class AdminController extends Controller
 
     // --- FUNGSI DIVISI CELL: JADWAL ---
     public function storeCellSchedule(Request $request) {
-        $request->validate(['cell_group_name' => 'required', 'meeting_date' => 'required|date', 'meeting_time' => 'required', 'location' => 'required']);
-        CellSchedule::create($request->all());
+        CellSchedule::create($this->isiJadwalCell($request));
         return back()->with('success', 'Jadwal Cell berhasil dipublikasikan!');
-    }
-
-    public function editCellSchedule($id) {
-        $schedule = CellSchedule::findOrFail($id);
-        $user = auth()->user();
-        return view('admin.edit-cell', compact('schedule', 'user'));
     }
 
     public function updateCellSchedule(Request $request, $id) {
         $schedule = CellSchedule::findOrFail($id);
-        $schedule->update($request->all());
-        return redirect('/admin/dashboard')->with('success', 'Jadwal Cell berhasil diperbarui!');
+        $schedule->update($this->isiJadwalCell($request));
+        return redirect('/admin/jadwal-cell')->with('success', 'Jadwal Cell berhasil diperbarui!');
+    }
+
+    private function isiJadwalCell(Request $request): array
+    {
+        return $request->validate([
+            'cell_group_name' => 'required|string|max:255',
+            'meeting_date' => 'required|date',
+            'meeting_time' => 'required|date_format:H:i',
+            'location' => 'required|string|max:255',
+            'leader_phone' => 'nullable|string|max:20',
+        ], [
+            'required' => 'Nama Fire Cell, tanggal, jam, dan tempat harus diisi.',
+            'meeting_date.date' => 'Tanggalnya belum benar.',
+            'meeting_time.date_format' => 'Jamnya belum benar.',
+        ]);
     }
 
     public function deleteCellSchedule($id) {
@@ -653,11 +615,7 @@ class AdminController extends Controller
         ]);
 
         // 3. Format Nomor Telepon (Ubah 0 di depan jadi 62)
-        $phone = $member->phone_number;
-        $phone = preg_replace('/[^0-9]/', '', $phone); // Bersihkan karakter aneh
-        if (str_starts_with($phone, '0')) {
-            $phone = '62' . substr($phone, 1);
-        }
+        $phone = \App\Support\Wa::nomor($member->phone_number);
 
         // 4. Siapkan Pesan WA Otomatis
         $pesan = "Shalom {$member->name}! 👋\n\nKami dari *Divisi Cell DOT Sawangan* melihat kamu baru bergabung. Kami ingin mengundang kamu untuk ikut berkomunitas, seru-seruan, dan bertumbuh bareng di Cell DOT!\n\nApakah kamu bersedia untuk ikut bergabung di grup Cell kami? 😊";

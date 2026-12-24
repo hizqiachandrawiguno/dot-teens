@@ -1,9 +1,7 @@
-@extends('layouts.cetak', ['seoTitle' => 'Statistik | DOT Teens'])
+@extends('layouts.pengurus', ['seoTitle' => 'Statistik | DOT Teens'])
 
 @push('gaya')
     <style>
-        .statistik { padding-top: 14px; padding-bottom: 80px; }
-        .statistik .judul { font-size: min(15vw, 108px); }
         .statistik .angka { display: flex; flex-wrap: wrap; gap: 20px 70px; margin: 26px 0 50px; padding: 0; }
         .statistik .angka div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
         .statistik .angka dt { max-width: 210px; line-height: 1.3; }
@@ -13,13 +11,12 @@
         .statistik caption { text-align: left; font: 400 28px/1.2 'Contrail One', sans-serif; padding-bottom: 12px; }
         .statistik th, .statistik td { border-top: 2px solid var(--tinta); padding: 9px 0; font-weight: 500; text-align: left; }
         .statistik td { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .statistik .baris [aria-current] { text-decoration-thickness: 3px; color: var(--merah); }
-        @media (max-width: 820px) { .statistik { padding-top: 0; } .statistik .tiga { display: block; } .statistik table { margin-bottom: 44px; } .statistik .angka dd { font-size: 48px; } .statistik .angka { gap: 20px 40px; } }
+        @media (max-width: 820px) { .statistik .tiga { display: block; } .statistik table { margin-bottom: 44px; } .statistik .angka dd { font-size: 48px; } .statistik .angka { gap: 20px 40px; } }
     </style>
 @endpush
 
-@section('content')
-<div class="w statistik">
+@section('isi')
+<div class="statistik">
     <h1 class="judul merah">Statistik</h1>
     <div class="baris" style="margin-top: 14px">
         <a class="tautan" href="?hari=7" @if ($lama === 7) aria-current="page" @endif>7 hari terakhir</a>
