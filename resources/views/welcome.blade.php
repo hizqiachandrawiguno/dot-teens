@@ -490,27 +490,41 @@
         catch { prompt('Salin ayat ini:', e.target.dataset.ayat); }
     });
 
-    // Lagu Natal: baru diunduh saat ditekan. Selama diputar tombolnya ikut di pojok layar, supaya mudah dimatikan.
+    // Lagu Natal langsung dicoba saat halaman dibuka. Kebanyakan browser menahannya sampai ada sentuhan pertama,
+    // jadi dicoba lagi saat itu. Volume 10% sudah ada di filenya, karena iPhone mengabaikan pengaturan volume.
     const musik = $('musik');
     if (musik) {
-        let lagu;
-        const tanda = (main) => {
-            musik.classList.toggle('main', main);
-            musik.setAttribute('aria-pressed', main);
-            musik.textContent = main ? 'Matikan musik' : 'Putar lagu Natal';
+        const lagu = new Audio();
+        lagu.loop = true; lagu.preload = 'none'; lagu.src = musik.dataset.lagu;
+        const ingat = (mati) => { try { mati ? localStorage.setItem('musikNatal', 'mati') : localStorage.removeItem('musikNatal'); } catch {} };
+        const dimatikan = () => { try { return localStorage.getItem('musikNatal') === 'mati'; } catch { return false; } };
+        const tanda = () => {
+            musik.classList.toggle('main', !lagu.paused);
+            musik.setAttribute('aria-pressed', !lagu.paused);
+            musik.textContent = lagu.paused ? 'Putar lagu Natal' : 'Matikan musik';
         };
+        lagu.addEventListener('playing', () => { tanda(); berhentiMenunggu(); });
+        lagu.addEventListener('pause', tanda);
+
+        const sentuhan = ['click', 'touchend', 'keydown'];
+        const mulai = (e) => { if (!e?.target.closest?.('#musik') && lagu.paused) lagu.play().catch(() => {}); };
+        const berhentiMenunggu = () => sentuhan.forEach((n) => document.removeEventListener(n, mulai));
+        // Yang pernah mematikan, atau sedang menghemat kuota, tidak diputarkan otomatis
+        if (!dimatikan() && !navigator.connection?.saveData) {
+            sentuhan.forEach((n) => document.addEventListener(n, mulai));
+            mulai();
+        }
+
         musik.hidden = false;
-        musik.addEventListener('click', async () => {
-            if (lagu && !lagu.paused) { lagu.pause(); return; }
-            if (!lagu) {
-                lagu = new Audio(musik.dataset.lagu);
-                lagu.loop = true; lagu.volume = .5;
-                lagu.addEventListener('play', () => tanda(true));
-                lagu.addEventListener('pause', () => tanda(false));
-            }
-            try { await lagu.play(); } catch { tanda(false); musik.textContent = 'Musik gagal, coba lagi'; lagu = null; }
+        musik.addEventListener('click', () => {
+            berhentiMenunggu();
+            ingat(!lagu.paused);
+            if (!lagu.paused) lagu.pause(); else lagu.play().catch(() => { musik.textContent = 'Musik gagal, coba lagi'; });
         });
-        document.addEventListener('visibilitychange', () => { if (document.hidden) lagu?.pause(); });
+        let lanjut = false;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { lanjut = !lagu.paused; lagu.pause(); } else if (lanjut) lagu.play().catch(() => {});
+        });
     }
 
     // Pop-up acara: sekali per kunjungan. Di HP menunggu sampai bagian pembuka terlewati.
