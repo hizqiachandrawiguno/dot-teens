@@ -13,9 +13,6 @@ deployment:
     - /bin/mkdir -p $DEPLOYPATH/public/js
     - /bin/cp public/js/qrcode.js $DEPLOYPATH/public/js/
     - /bin/cp public/js/html5-qrcode.min.js $DEPLOYPATH/public/js/
-    - /bin/cp -R public/audio $DEPLOYPATH/public/
-    - /bin/chmod 755 $DEPLOYPATH/public/audio
-    - /bin/chmod 644 $DEPLOYPATH/public/audio/jingle-bells-jazz.mp3
     - /bin/cp public/images/og-image.jpg $DEPLOYPATH/public/images/
     - /bin/cp public/images/veli.jpg $DEPLOYPATH/public/images/
     - /bin/rm -f $DEPLOYPATH/public/sitemap.xml
