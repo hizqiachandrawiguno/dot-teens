@@ -27,6 +27,14 @@
         .geng .orang { position: relative; display: block; width: 104%; max-width: none; }
         .geng .titik { position: absolute; right: -170px; top: -20px; width: 66%; max-width: none; }
 
+        /* Ucapan Natal, tampil menurut resources/data/natal.php */
+        .natal { background: #2C5A3C; color: var(--putih); padding: 90px 0 100px; margin: -14px 0; position: relative; z-index: 1; }
+        .natal .w { display: grid; grid-template-columns: 7fr 5fr; gap: 70px; align-items: end; }
+        .natal .judul { font-size: min(14vw, 180px); }
+        .natal .tulis { font-size: 42px; }
+        .natal .bintang { height: .92em; width: auto; margin: -.12em 0 -.1em .1em; vertical-align: baseline; }
+        .natal + #faq { border-top: 0; }
+
         /* Baru pertama kali */
         #faq { border-top: 2.5px solid var(--tinta); }
 
@@ -97,6 +105,10 @@
             #cells .judul { font-size: 18vw; }
             .poster article { margin-bottom: 54px; }
             .poster article:nth-child(even) { width: 84%; margin-left: auto; }
+            .natal { padding: 70px 0 76px; }
+            .natal .w { display: block; }
+            .natal .judul { font-size: 21vw; }
+            .natal .tulis { font-size: 36px; margin-top: 28px; }
             .mading { padding-top: 80px; padding-bottom: 50px; }
             .pagi { padding: 70px 20px 84px; }
             .album .judul { font-size: 64px; margin: 30px 0; }
@@ -154,6 +166,19 @@
         </div>
     </div>
 </section>
+
+@if (require resource_path('data/natal.php'))
+<section class="natal sobek">
+    <div class="w">
+        <h2 class="judul">Selamat<br>Natal<img class="bintang" src="{{ asset('images/cetak/natal-bintang.svg') }}" alt="" width="300" height="420"></h2>
+        <div>
+            <p class="tulis">Hari ini telah lahir bagimu Juruselamat, yaitu Kristus, Tuhan, di kota Daud.</p>
+            <p class="info" style="margin-top: 14px; font-size: 20px">Lukas 2:11</p>
+            <p style="margin-bottom: 0">Dari kami semua di DOT, buat kamu dan orang rumah.</p>
+        </div>
+    </div>
+</section>
+@endif
 
 <section id="faq">
     <div class="w dua">
