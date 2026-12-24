@@ -50,10 +50,15 @@
 @push('akhir')
 <script src="{{ asset('js/qrcode.js') }}"></script>
 <script>
-const qr = qrcode(0, 'Q');
-qr.addData(document.getElementById('qr').dataset.alamat);
-qr.make();
-document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 24, scalable: true });
+const tempat = document.getElementById('qr');
+if (window.qrcode) {
+    const qr = qrcode(0, 'Q');
+    qr.addData(tempat.dataset.alamat);
+    qr.make();
+    tempat.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 24, scalable: true });
+} else {
+    tempat.textContent = 'QR gagal dimuat. Muat ulang halaman ini, jangan dicetak dulu.';
+}
 const penuh = document.getElementById('penuh'), kotak = document.getElementById('cetak');
 if (kotak.requestFullscreen) penuh.addEventListener('click', () => kotak.requestFullscreen()); else penuh.hidden = true;
 </script>

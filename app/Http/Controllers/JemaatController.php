@@ -176,7 +176,7 @@ class JemaatController extends Controller
         if (! $this->cadanganSah('jemaat') || ! $this->cadanganSah('absen')) {
             return back()->with('error', 'Unduh dulu kedua cadangan yang terbaru. Cadangan berlaku satu jam, dan harus diulang kalau ada data yang berubah.');
         }
-        $request->validate(['kata' => 'required|in:HAPUS SEMUA'], ['kata.*' => 'Ketik HAPUS SEMUA dengan huruf besar.']);
+        $request->validate(['kata' => 'required|in:HAPUS SEMUA', 'periksa' => 'accepted'], ['kata.*' => 'Ketik HAPUS SEMUA dengan huruf besar.', 'periksa.*' => 'Buka dulu kedua berkas cadangannya, lalu centang.']);
 
         [$jemaat, $absen] = DB::transaction(function () {
             $jumlah = [Member::count(), Attendance::count()];

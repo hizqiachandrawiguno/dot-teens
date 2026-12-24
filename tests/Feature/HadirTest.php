@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Support\Hadir;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -103,7 +104,7 @@ class HadirTest extends TestCase
     public function test_first_scan_requires_every_answer(): void
     {
         $this->get($this->alamat())->assertOk()->assertSee('Baru pertama absen');
-        $this->get($this->alamat('/isi'))->assertOk()->assertSee('Nama panggilan');
+        $this->assertStringContainsString('no-store', $this->get($this->alamat('/isi'))->assertOk()->assertSee('Nama panggilan')->headers->get('Cache-Control'));
         foreach (array_keys($this->isian()) as $nama) {
             if ($nama === 'instagram') continue;
             $this->post($this->alamat('/isi'), $this->isian([$nama => $nama === 'interests' ? [] : '']))->assertSessionHasErrors($nama);
@@ -241,5 +242,61 @@ class HadirTest extends TestCase
             $cari("08129999{$i}0", '2011-05-02')->assertRedirect();
             $this->assertStringNotContainsString('Tunggu', session('error'));
         }
+    }
+
+    public function test_works_on_server_without_older_migrations_or_cache_tables(): void
+    {
+        config(['cache.default' => 'database']);
+        Schema::dropIfExists('cache');
+        Schema::dropIfExists('cache_locks');
+        Schema::table('members', fn ($t) => $t->dropColumn('consent_at'));
+        $this->post($this->alamat('/isi'), $this->isian())->assertRedirect($this->alamat('/sudah'));
+        $this->hpLain()->post($this->alamat('/cari'), ['phone_number' => '081200001111', 'birth_date' => '2011-05-02'])->assertOk()->assertSee('Maureen');
+        $this->from('/')->post('/join-us', $this->isian(['name' => 'Rio', 'phone_number' => '081277776666']))->assertSessionHas('join_success');
+        $this->assertSame(2, Member::whereNotNull('consent_at')->count());
+    }
+
+    public function test_qr_library_is_deployed(): void
+    {
+        $this->assertStringContainsString('public/js/qrcode.js', file_get_contents(base_path('.cpanel.yml')));
+    }
+
+    public function test_borrowed_phone_stays_borrowed_when_sent_to_lookup(): void
+    {
+        $this->post($this->alamat('/isi'), $this->isian());
+        $this->hpLain()->post($this->alamat('/isi'), $this->isian(['phone_number' => '081299998888', 'pinjam' => '1']))->assertRedirect($this->alamat('/cari?pinjam=1'));
+    }
+
+    public function test_old_member_fills_only_once(): void
+    {
+        $lama = ['name' => 'Maureen Contoh', 'phone_number' => '081200001111', 'birth_date' => '2011-05-02', 'school' => 'Sekolah lama', 'is_joined' => false];
+        $m = Member::create($lama);
+        $this->post($this->alamat('/isi'), $this->isian())->assertRedirect($this->alamat('/sudah'));
+        $this->assertSame([[], 'Sekolah lama', 'Awesome', true, 9, 1], [$m->fresh()->kurang(), $m->fresh()->school, $m->fresh()->fire_cell, $m->fresh()->is_joined, $m->fresh()->kelas_kini, Attendance::count()]);
+
+        $b = Member::create(['name' => 'Rio Lama', 'phone_number' => '081277776666'] + $lama);
+        $this->from('/')->post('/join-us', $this->isian(['name' => 'Rio Lama', 'phone_number' => '081277776666']))->assertSessionHas('join_success');
+        $this->assertSame([], $b->fresh()->kurang());
+        $this->assertSame(2, Member::count());
+    }
+
+    public function test_unknown_birth_date_is_matched_but_never_searchable(): void
+    {
+        $m = Member::create(['name' => 'Maureen Contoh', 'phone_number' => '+6281200001111', 'birth_date' => Member::TANGGAL_KOSONG, 'is_joined' => false]);
+        $this->from($this->alamat('/cari'))->post($this->alamat('/cari'), ['phone_number' => '081200001111', 'birth_date' => Member::TANGGAL_KOSONG])->assertRedirect()->assertSessionHas('error');
+        $this->post($this->alamat('/isi'), $this->isian())->assertRedirect($this->alamat('/sudah'));
+        $this->assertSame([1, '2011-05-02'], [Member::count(), $m->fresh()->tanggal_lahir?->format('Y-m-d')]);
+    }
+
+    public function test_double_tap_on_borrowed_phone_still_shows_green(): void
+    {
+        $this->post($this->alamat('/isi'), $this->isian());
+        $id = Member::sole()->id;
+        $this->hpLain()->post($this->alamat('/cari'), ['phone_number' => '081200001111', 'birth_date' => '2011-05-02', 'pinjam' => '1']);
+        foreach ([1, 2] as $_) $this->post($this->alamat('/saya'), ['id' => $id, 'pinjam' => '1'])->assertRedirect($this->alamat('/sudah'));
+        $this->post($this->alamat('/isi'), ['lengkapi' => $id, 'pinjam' => '1'])->assertRedirect($this->alamat('/sudah'));
+        $this->travelTo('2027-01-10 11:00');
+        $this->followingRedirects()->post($this->alamat('/saya'), ['id' => $id])->assertSee('Baru pertama absen')->assertDontSee('Sudah hadir');
+        $this->assertSame(1, Attendance::count());
     }
 }

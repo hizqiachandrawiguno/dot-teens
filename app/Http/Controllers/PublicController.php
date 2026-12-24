@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Support\FormJemaat;
-use Illuminate\Support\Facades\Cache;
 use App\Models\User;
 use App\Models\Member;
 
@@ -40,10 +39,11 @@ class PublicController extends Controller
 
         $data = FormJemaat::periksa($request);
 
-        // Yang sudah terdaftar tidak dibuat dua kali, tidak ditimpa, dan pesannya sama saja, supaya form ini tidak bisa dipakai mengintip
-        Cache::lock('jemaat:' . $data['phone_number'], 15)->block(10, function () use ($data) {
+        // Yang sudah terdaftar tidak dibuat dua kali. Hanya isian yang kosong yang dilengkapi, dan pesannya sama saja, supaya form ini tidak bisa dipakai mengintip
+        FormJemaat::bergiliran($data['phone_number'], function () use ($data) {
             $kembar = FormJemaat::kembar($data);
             if (! $kembar || ! FormJemaat::namaSama($kembar, $data)) FormJemaat::simpan($data);
+            elseif (FormJemaat::nomorSama($kembar, $data['phone_number'])) FormJemaat::lengkapi($kembar, $data);
         });
 
         return back()->with('join_success', 'Yey! Pendaftaran berhasil. Tim Pastoral DOT akan segera menghubungi kamu. Welcome to the family!');

@@ -41,7 +41,7 @@ class KosongkanTest extends TestCase
 
     private function hapus(string $kata = 'HAPUS SEMUA')
     {
-        return $this->from(self::URL)->delete(self::URL, ['kata' => $kata]);
+        return $this->from(self::URL)->delete(self::URL, ['kata' => $kata, 'periksa' => '1']);
     }
 
     public function test_only_super_admin(): void
@@ -62,6 +62,7 @@ class KosongkanTest extends TestCase
         $this->hapus()->assertSessionHas('error');
         $this->cadangkan();
         $this->hapus('hapus')->assertSessionHasErrors('kata');
+        $this->from(self::URL)->delete(self::URL, ['kata' => 'HAPUS SEMUA'])->assertSessionHasErrors('periksa');
         $this->travel(61)->minutes();
         $this->hapus()->assertSessionHas('error');
         // Ada yang mendaftar setelah cadangan dibuat: cadangannya sudah tidak lengkap

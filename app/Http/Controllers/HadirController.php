@@ -9,7 +9,6 @@ use App\Support\Hadir;
 use App\Support\Wa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -40,7 +39,8 @@ class HadirController extends Controller
         $lama = $request->has('lengkapi') ? $this->yangBoleh($request, $request->query('lengkapi')) : null;
         if ($request->has('lengkapi') && ! $lama) return redirect()->route('hadir', $kode);
 
-        return view('hadir.form', ['kode' => $kode, 'lama' => $lama, 'hanya' => $lama?->kurang(), 'pinjam' => $request->boolean('pinjam')]);
+        // no-store: tombol kembali tidak memunculkan lagi isian anak sebelumnya di HP pinjaman
+        return response()->view('hadir.form', ['kode' => $kode, 'lama' => $lama, 'hanya' => $lama?->kurang(), 'pinjam' => $request->boolean('pinjam')])->header('Cache-Control', 'no-store, private');
     }
 
     public function simpan(Request $request, string $kode)
@@ -49,7 +49,7 @@ class HadirController extends Controller
 
         if ($request->has('lengkapi')) {
             $lama = $this->yangBoleh($request, $request->input('lengkapi'));
-            if (! $lama) return redirect()->route('hadir', $kode);
+            if (! $lama) return $this->baruSaja($request, $kode, $request->input('lengkapi'));
 
             return $this->hadir($request, $kode, FormJemaat::simpan(FormJemaat::periksa($request, $lama, $lama->kurang()), $lama));
         }
@@ -57,13 +57,13 @@ class HadirController extends Controller
         $data = FormJemaat::periksa($request);
 
         // Dikunci per nomor, supaya kiriman ganda tidak membuat dua orang
-        return Cache::lock('jemaat:' . $data['phone_number'], 15)->block(10, function () use ($request, $kode, $data) {
+        return FormJemaat::bergiliran($data['phone_number'], function () use ($request, $kode, $data) {
             $kembar = FormJemaat::kembar($data);
             if ($kembar && FormJemaat::namaSama($kembar, $data)) {
-                // Nama, tanggal lahir, dan nomor cocok: ini orangnya, langsung diabsen
-                if (Wa::nomor($kembar->phone_number) === Wa::nomor($data['phone_number'])) return $this->hadirAtauLengkapi($request, $kode, $kembar);
+                // Nama, tanggal lahir, dan nomor cocok: ini orangnya. Yang masih kosong dilengkapi, lalu diabsen
+                if (FormJemaat::nomorSama($kembar, $data['phone_number'])) return $this->hadirAtauLengkapi($request, $kode, FormJemaat::lengkapi($kembar, $data));
 
-                return redirect()->route('hadir.cari', $kode)->with('error', 'Kamu sudah pernah mengisi data. Masukkan nomor WhatsApp yang dulu. Kalau nomornya sudah ganti, minta bantuan kakak di pintu.');
+                return redirect()->route('hadir.cari', array_filter(['kode' => $kode, 'pinjam' => $request->boolean('pinjam') ? 1 : null]))->with('error', 'Kamu sudah pernah mengisi data. Masukkan nomor WhatsApp yang dulu. Kalau nomornya sudah ganti, minta bantuan kakak di pintu.');
             }
             if ($kembar && ! $request->boolean('saudara')) {
                 if ($tunggu = $this->kebanyakan($request, $data['phone_number'])) return back()->withInput()->with('error', $tunggu);
@@ -98,7 +98,8 @@ class HadirController extends Controller
     public function saya(Request $request, string $kode)
     {
         $member = $this->yangBoleh($request, $request->input('id'));
-        if (! $member || Hadir::cek($kode, true) !== 'buka') return redirect()->route('hadir', $kode);
+        if (Hadir::cek($kode, true) !== 'buka') return redirect()->route('hadir', $kode);
+        if (! $member) return $this->baruSaja($request, $kode, $request->input('id'));
 
         return $this->hadirAtauLengkapi($request, $kode, $member);
     }
@@ -129,6 +130,13 @@ class HadirController extends Controller
         $jawab = redirect()->route('hadir.sudah', $kode);
 
         return $pinjam ? $jawab : $jawab->withCookie($this->ingat($request, $member));
+    }
+
+    /** Tombol ditekan dua kali di HP pinjaman: kiriman kedua tetap menuju layar hijau. */
+    private function baruSaja(Request $request, string $kode, mixed $id)
+    {
+        // Halaman hijau sendiri memeriksa apakah dia memang sudah absen hari ini
+        return redirect()->route(is_numeric($id) && (int) $id === $request->session()->get('hadir_id') ? 'hadir.sudah' : 'hadir', $kode);
     }
 
     /** Orang yang HP ini boleh absenkan: yang diingat cookie, atau yang baru dicocokkan. */

@@ -41,13 +41,15 @@ class Member extends Model
     /** Dipakai migrasi, dan oleh halaman jemaat kalau server belum menjalankan `php artisan migrate`. */
     public static function pastikanKolom(): void
     {
-        $kurang = array_diff(array_keys(self::KOLOM_BARU), Schema::getColumnListing('members'));
+        // consent_at milik migrasi 2026_12_23, yang mungkin juga belum dijalankan
+        $kolom = self::KOLOM_BARU + ['consent_at' => 'timestamp'];
+        $kurang = array_diff(array_keys($kolom), Schema::getColumnListing('members'));
         if (! $kurang) return;
 
-        Schema::table('members', function (Blueprint $table) use ($kurang) {
+        Schema::table('members', function (Blueprint $table) use ($kurang, $kolom) {
             foreach ($kurang as $nama) {
-                $kolom = $table->{self::KOLOM_BARU[$nama]}($nama)->nullable();
-                if ($nama === 'device_token') $kolom->unique();
+                $baru = $table->{$kolom[$nama]}($nama)->nullable();
+                if ($nama === 'device_token') $baru->unique();
             }
         });
     }

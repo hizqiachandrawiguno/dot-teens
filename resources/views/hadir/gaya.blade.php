@@ -4,6 +4,12 @@
 <button type="button" class="buka-menu" hidden></button><div id="menu" hidden></div>
 @endsection
 @section('kaki-halaman')@endsection
+@push('akhir')
+<script>
+document.querySelectorAll('.absen form:not([data-langkah])').forEach((f) => f.addEventListener('submit', () => { f.querySelector('button').disabled = true; }));
+addEventListener('pageshow', () => document.querySelectorAll('.absen form:not([data-langkah]) button').forEach((b) => { b.disabled = false; }));
+</script>
+@endpush
 @push('gaya')
     <style>
         .kepala-absen a { display: inline-block; background: var(--tinta); height: 66px; overflow: hidden; clip-path: polygon(0 0, 100% 0, 98% 96%, 0 100%); }
@@ -13,7 +19,7 @@
         .absen > .tulis { font-size: 32px; margin: 12px 0 22px; }
         .absen .besar { display: block; width: 100%; font-size: 27px; padding: 20px 24px 21px; margin-bottom: 14px; }
         .absen form { margin: 0; }
-        .absen form + .tautan { margin-top: 18px; }
+        .absen form + .tautan { display: inline-block; margin-top: 18px; }
         .absen .tombol.hitam { background: var(--tinta); }
     </style>
 @endpush

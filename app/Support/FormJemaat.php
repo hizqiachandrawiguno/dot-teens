@@ -4,8 +4,11 @@ namespace App\Support;
 
 use App\Models\Member;
 use App\Models\Visitor;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 /** Satu aturan isian untuk absen QR, form Gabung, form Fire Cell, dan ubah data oleh pengurus. */
 class FormJemaat
@@ -127,7 +130,9 @@ class FormJemaat
         $sebut = fn ($nama) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($nama)));
 
         return $setanggal->first(fn ($m) => $sebut($m->name) === $sebut($data['name']))
-            ?? self::cari($data['phone_number'], $data['birth_date'])->first();
+            ?? self::cari($data['phone_number'], $data['birth_date'])->first()
+            // Data lama yang tanggal lahirnya belum diketahui: nama dan nomornya harus sama-sama cocok
+            ?? Member::whereDate('birth_date', Member::TANGGAL_KOSONG)->get()->first(fn ($m) => self::namaSama($m, $data) && self::nomorSama($m, $data['phone_number']));
     }
 
     public static function namaSama(Member $m, array $data): bool
@@ -138,8 +143,33 @@ class FormJemaat
     /** Semua orang dengan WhatsApp dan tanggal lahir ini. Anak kembar bisa lebih dari satu. */
     public static function cari(string $nomor, string $lahir)
     {
-        return Member::whereDate('birth_date', $lahir)->get()
-            ->filter(fn ($m) => strlen(preg_replace('/\D/', '', (string) $m->phone_number)) >= 8 && Wa::nomor($m->phone_number) === Wa::nomor($nomor))->values();
+        if ($lahir === Member::TANGGAL_KOSONG) return Member::whereKey([])->get(); // tanda "belum diketahui", bukan tanggal lahir
+
+        return Member::whereDate('birth_date', $lahir)->get()->filter(fn ($m) => self::nomorSama($m, $nomor))->values();
+    }
+
+    public static function nomorSama(Member $m, string $nomor): bool
+    {
+        return strlen(preg_replace('/\D/', '', (string) $m->phone_number)) >= 8 && Wa::nomor($m->phone_number) === Wa::nomor($nomor);
+    }
+
+    /** Isi yang masih kosong saja. Data yang sudah ada tidak pernah ditimpa. */
+    public static function lengkapi(Member $member, array $data): Member
+    {
+        $ikut = ['grade' => ['grade', 'grade_year'], 'fire_cell' => ['fire_cell', 'fire_cell_ragu', 'is_joined'], 'consent' => ['consent_at']];
+        $kolom = array_merge([], ...array_map(fn ($isian) => $ikut[$isian] ?? [$isian], $member->kurang()));
+
+        return self::simpan(array_intersect_key($data, array_flip($kolom)), $member);
+    }
+
+    /** Kiriman dengan nomor yang sama diproses satu-satu, supaya tombol yang ditekan dua kali tidak membuat dua orang. */
+    public static function bergiliran(string $nomor, \Closure $kerja): mixed
+    {
+        try {
+            return Cache::store(config('cache.limiter', 'file'))->lock('jemaat:' . $nomor, 15)->block(10, $kerja);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['phone_number' => 'Website lagi ramai. Tekan kirim sekali lagi.']);
+        }
     }
 
     public static function simpan(array $data, ?Member $lama = null): Member
