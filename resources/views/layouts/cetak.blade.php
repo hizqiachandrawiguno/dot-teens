@@ -8,6 +8,7 @@
     Tambahan per halaman: @push('kepala'), @push('gaya'), @section('content'), @push('kotak') untuk <dialog>, @push('akhir') untuk skrip
 --}}
 @php
+    $natal = require resource_path('data/natal.php');
     $navActive = $navActive ?? '';
     $onHome = $navActive === 'home';
     $keBeranda = fn ($id) => ($onHome ? '' : '/') . '#' . $id;
@@ -168,6 +169,20 @@
         }
         @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     </style>
+    @if ($natal)
+        {{-- Aksen Natal: tanggal tampilnya diatur di resources/data/natal.php --}}
+        <style>
+            .gantungan { position: absolute; left: 188px; top: 0; width: 140px; max-width: none; z-index: -1; transform-origin: 50% 0; animation: ayun 5s ease-in-out infinite alternate; pointer-events: none; }
+            .kaki::before { content: ''; display: block; height: 140px; background: url('{{ asset('images/cetak/natal-untai.svg') }}') 50% 0 repeat-x; }
+            .kaki .w { padding-top: 40px; }
+            @keyframes ayun { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+            /* Di layar laptop kecil menunya sudah penuh sampai dekat logo */
+            @media (min-width: 1081px) and (max-width: 1279px) { .gantungan { display: none; } }
+            @media (max-width: 820px) { .gantungan { left: 128px; width: 104px; } }
+            @media (prefers-reduced-motion: reduce) { .gantungan { animation: none; } }
+            @media print { .gantungan { display: none; } }
+        </style>
+    @endif
     @stack('gaya')
 </head>
 <body>
@@ -176,6 +191,7 @@
 
 <header class="w kepala">
     <a href="/" class="logo"><img src="{{ asset('images/logo.png') }}" alt="DOT Teens, beranda" width="150" height="150"></a>
+    @if ($natal)<img class="gantungan" src="{{ asset('images/cetak/natal-gantung.svg') }}" alt="" width="156" height="100">@endif
     <button type="button" class="buka-menu" aria-expanded="false" aria-controls="menu">Menu</button>
     <nav id="menu" class="menu" aria-label="Menu utama">
         @foreach ($menuUtama as [$kunci, $label, $tujuan])
