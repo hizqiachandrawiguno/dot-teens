@@ -19,7 +19,7 @@
             Ini Kebijakan Privasi kami: data apa saja yang dikumpulkan website DRP Outstanding Teens (DOT) GBI ERC Sawangan,
             untuk apa dipakai, dan bagaimana kamu atau orang tuamu bisa meminta data itu diubah atau dihapus.
         </p>
-        <p>Terakhir diperbarui: 23 Desember 2026</p>
+        <p>Terakhir diperbarui: 24 Desember 2026</p>
     </header>
 
     <section class="bab">
@@ -28,6 +28,7 @@
             <ul>
                 <li><strong>Form "Daftar Anggota Baru" dan form Fire Cell:</strong> nama, nomor WhatsApp, tanggal lahir, alamat,
                     dan bila diisi: email, Instagram, hobi, asal sekolah, Fire Cell, serta nama dan nomor orang tua/wali.</li>
+                <li><strong>Form "Pertama kali?":</strong> nama, nomor WhatsApp, dan tahun lahir, supaya kamu bisa disambut saat datang.</li>
                 <li><strong>Pendaftaran acara (e-tiket):</strong> nama, nomor WhatsApp, kategori peserta, dan bila diisi: email, asal, dan catatan.</li>
                 <li><strong>Pokok doa:</strong> isi doa dan nama (boleh dikosongkan).</li>
                 <li><strong>Kehadiran:</strong> catatan saat tiket atau kehadiranmu dipindai di ibadah atau acara.</li>
@@ -55,7 +56,7 @@
         <h2 class="info">Siapa yang bisa melihat</h2>
         <div>
             <p>
-                Hanya pengurus DOT yang bertugas (tim pastoral, ketua Fire Cell, tim acara, dan bendahara sesuai tugasnya)
+                Hanya pengurus DOT yang bertugas (tim penyambut, tim pastoral, ketua Fire Cell, tim acara, dan bendahara sesuai tugasnya)
                 yang bisa membuka data, melalui halaman admin yang memakai login.
             </p>
         </div>

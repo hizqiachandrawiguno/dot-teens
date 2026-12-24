@@ -269,6 +269,7 @@
         <div class="glass-card">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h5 class="text-white mb-0"><i class="fa-solid fa-clipboard-user me-2 text-gradient"></i>Absensi Ibadah Mingguan</h5>
+            <a href="{{ route('admin.tamu') }}" class="btn btn-outline-info rounded-pill px-4 ms-auto me-2">Tamu baru</a>
             <a href="/admin/pastoral/recap" class="btn btn-outline-info rounded-pill px-4">
                 <i class="fa-solid fa-history me-2"></i>Lihat Rekap Absensi
             </a>
