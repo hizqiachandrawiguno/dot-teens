@@ -166,7 +166,7 @@
 
 @section('content')
 @if (require resource_path('data/natal.php'))
-<div class="untai-awal"><div class="w"><button type="button" class="tautan" id="musik" data-lagu="{{ asset('audio/malam-kudus.mp3') }}" aria-pressed="false" hidden>Putar lagu Natal</button></div></div>
+<div class="untai-awal"><div class="w"><button type="button" class="tautan" id="musik" data-lagu="{{ asset('audio/jingle-bells-jazz.mp3') }}" aria-pressed="false" hidden>Putar lagu Natal</button></div></div>
 @endif
 <section id="home" class="w">
     <h1 class="judul merah"><span>Minggu <span class="siang">siang</span></span><span class="menjorok">Kita <span class="siang">kumpul</span></span></h1>
