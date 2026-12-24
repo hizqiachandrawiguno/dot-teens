@@ -9,9 +9,5 @@ class Alamat
     public const KOTA = 'Kec. Sawangan, Kota Depok';
     public const KODE_POS = '16511';
     public const LENGKAP = self::JALAN . ', ' . self::KOTA . ', Jawa Barat ' . self::KODE_POS;
-
-    public static function peta(): string
-    {
-        return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(self::LENGKAP);
-    }
+    public const PETA = 'https://maps.app.goo.gl/5toBZvPFkJEkxvET8';
 }

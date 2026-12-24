@@ -35,7 +35,7 @@
             <ul>
                 <li><strong>Ibadah DOT:</strong> setiap Minggu pukul 12.00 WIB.</li>
                 <li><strong>Tempat:</strong> GBI ERC Sawangan, {{ \App\Support\Alamat::LENGKAP }}.
-                    <a href="{{ \App\Support\Alamat::peta() }}" target="_blank" rel="noopener">Buka di Google Maps</a>.</li>
+                    <a href="{{ \App\Support\Alamat::PETA }}" target="_blank" rel="noopener">Buka di Google Maps</a>.</li>
                 <li><strong>Acara khusus</strong> (ibadah spesial, retreat, dan lainnya) diumumkan di <a href="/#events">halaman Acara</a>
                     beserta tanggal, jam, dan lokasinya.</li>
             </ul>

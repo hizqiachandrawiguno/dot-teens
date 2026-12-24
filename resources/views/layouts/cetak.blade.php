@@ -218,7 +218,7 @@
         <div>
             <p class="info" style="font-size: 29px; margin-bottom: 10px">DOT Room, GBI ERC Sawangan</p>
             <p style="margin: 0 0 8px">{{ \App\Support\Alamat::JALAN }},<br>{{ \App\Support\Alamat::KOTA }} {{ \App\Support\Alamat::KODE_POS }}</p>
-            <a href="{{ \App\Support\Alamat::peta() }}" target="_blank" rel="noopener"><strong>Buka di Google Maps</strong></a>
+            <a href="{{ \App\Support\Alamat::PETA }}" target="_blank" rel="noopener"><strong>Buka di Google Maps</strong></a>
         </div>
         <div>
             <a href="https://wa.me/6285173280626" target="_blank" rel="noopener">WhatsApp 0851-7328-0626</a>
