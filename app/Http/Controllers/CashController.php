@@ -2,21 +2,29 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\CashVolunteer;
-use App\Models\CashPeriod;
-use App\Models\CashPayment;
+use App\Models\ActivityLog;
 use App\Models\CashExpense;
 use App\Models\CashInflow;
+use App\Models\CashPayment;
+use App\Models\CashPeriod;
 use App\Models\CashSetting;
-use App\Models\ActivityLog;
-use App\Models\User;
+use App\Models\CashVolunteer;
 use App\Models\Member;
-use Illuminate\Support\Facades\Schema;
+use App\Support\Csv;
+use App\Support\Uang;
+use App\Support\Unggah;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
+/** Kas DOT Teens: buku kas, uang kas per anak, dan pengaturannya. */
 class CashController extends Controller
 {
+    private const METODE = 'cash,transfer,qris';
+
     /**
      * Memastikan tabel-tabel kas sudah tersedia otomatis di database
      */
@@ -114,1145 +122,442 @@ class CashController extends Controller
                 $table->timestamps();
             });
         }
-
-        // Hapus periode September karena uang kas baru mulai berlaku per Oktober 2026
-        try {
-            if (Schema::hasTable('cash_periods')) {
-                $septemberPeriods = CashPeriod::where('name', 'like', '%September%')->get();
-                foreach ($septemberPeriods as $sp) {
-                    if (Schema::hasTable('cash_payments')) {
-                        CashPayment::where('cash_period_id', $sp->id)->delete();
-                    }
-                    $sp->delete();
-                }
-
-                // Perbarui nominal periode kas lama yang masih Rp 10.000 agar mengikuti aturan 5.000/minggu
-                CashPeriod::where('amount', 10000)->where('name', 'like', '%Oktober%')
-                    ->update(['amount' => 20000, 'weeks_count' => 4]);
-
-                CashPeriod::where('amount', 10000)->where('name', 'like', '%November%')
-                    ->update(['amount' => 25000, 'weeks_count' => 5]);
-            }
-        } catch (\Throwable $e) {
-            // Abaikan jika query update gagal saat runtime
-        }
-
     }
 
-    /**
-     * Dashboard Utama Kas & Cash Flow DOT Teens
-     */
+    /** Halaman 1: saldo dan semua uang masuk dan keluar. */
     public function index(Request $request)
     {
-        $user = auth()->user();
-        if (!in_array($user->role, ['super_admin', 'bendahara', 'admin'])) {
-            abort(403, 'Akses terbatas untuk Bendahara atau Super Admin.');
-        }
-
         self::ensureTablesExist();
+        $saring = $this->saringan($request, ['jenis', 'bulan', 'cari']);
 
-        // Seed periode awal jika belum ada sama sekali (mulai berlaku bulan Oktober 2026)
-        if (CashPeriod::count() == 0) {
-            CashPeriod::create([
-                'name' => 'Kas Oktober 2026',
-                'weeks_count' => 4,
-                'amount' => 20000,
-                'due_date' => '2026-10-31',
-                'is_active' => true,
-                'description' => '4 Minggu x Rp 5.000/minggu',
-            ]);
-            CashPeriod::create([
-                'name' => 'Kas November 2026',
-                'weeks_count' => 5,
-                'amount' => 25000,
-                'due_date' => '2026-11-30',
-                'is_active' => true,
-                'description' => '5 Minggu x Rp 5.000/minggu',
-            ]);
-        }
+        $buku = $this->buku();
+        $bulanIni = $buku->filter(fn ($b) => str_starts_with($b->tanggal, now()->format('Y-m')));
+        $cocok = $buku->reverse()
+            ->when($saring['jenis'], fn ($c, $j) => $c->filter(fn ($b) => $j === ($b->masuk ? 'masuk' : 'keluar') || $j === $b->jenis))
+            ->when($saring['bulan'], fn ($c, $j) => $c->filter(fn ($b) => str_starts_with($b->tanggal, $j)))
+            ->when($saring['cari'], fn ($c, $j) => $c->filter(fn ($b) => mb_stripos("{$b->judul} {$b->orang} {$b->catatan}", $j) !== false))
+            ->values();
 
-        // Ambil info rekening & template pesan
-        $savedBankInfo = CashSetting::get('bank_info');
-        if (!$savedBankInfo || str_contains($savedBankInfo, '1234567890')) {
-            CashSetting::set('bank_info', 'BCA 6390086774 a.n Hizqia Chandra Wiguno');
-            $bankInfo = 'BCA 6390086774 a.n Hizqia Chandra Wiguno';
-        } else {
-            $bankInfo = $savedBankInfo;
-        }
-        $defaultNominal = CashSetting::get('default_nominal', '5000');
+        $kini = LengthAwarePaginator::resolveCurrentPage();
 
-        // ==========================================
-        // 1. DATA ANAK / REMEJA & TRACKING KAS MINGGUAN
-        // ==========================================
-        $volunteerQuery = CashVolunteer::query()->where('is_active', true);
-        if ($request->filled('division')) {
-            $volunteerQuery->where('division', $request->division);
-        }
-        if ($request->filled('search')) {
-            $volunteerQuery->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->search . '%')
-                  ->orWhere('phone', 'like', '%' . $request->search . '%');
-            });
-        }
-
-        $volunteers = $volunteerQuery->with(['payments', 'member'])->orderBy('name', 'asc')->get();
-        $allPeriods = CashPeriod::where('is_active', true)->orderBy('id', 'asc')->get();
-
-        $totalTunggakanKeseluruhan = 0;
-        $volunteerSummary = [];
-
-        foreach ($volunteers as $v) {
-            $unpaidPeriods = $v->getUnpaidPeriods($allPeriods);
-            $tunggakanAmount = $v->getTotalTunggakan($allPeriods);
-            $totalTunggakanKeseluruhan += $tunggakanAmount;
-
-            $periodStatuses = [];
-            foreach ($allPeriods as $p) {
-                $periodStatuses[$p->id] = $v->getPeriodDetail($p);
-            }
-
-            $hasPaidSomething = $v->payments->where('amount_paid', '>', 0)->count() > 0;
-            $statusLabel = ($tunggakanAmount == 0) ? 'LUNAS' : ($hasPaidSomething ? 'SEBAGIAN' : 'MENUNGGAK');
-
-            $volunteerSummary[] = [
-                'model' => $v,
-                'unpaid_periods' => $unpaidPeriods,
-                'total_tunggakan' => $tunggakanAmount,
-                'wa_link' => $v->generateWaLink($unpaidPeriods, $bankInfo),
-                'paid_count' => $v->payments->where('amount_paid', '>', 0)->count(),
-                'period_statuses' => $periodStatuses,
-                'status_label' => $statusLabel,
-            ];
-        }
-
-        // Terapkan Filter Status Pembayaran jika dipilih
-        if ($request->filled('status_filter')) {
-            if ($request->status_filter === 'lunas') {
-                $volunteerSummary = array_values(array_filter($volunteerSummary, fn($i) => $i['total_tunggakan'] == 0));
-            } elseif ($request->status_filter === 'nunggak') {
-                $volunteerSummary = array_values(array_filter($volunteerSummary, fn($i) => $i['total_tunggakan'] > 0));
-            } elseif ($request->status_filter === 'sebagian') {
-                $volunteerSummary = array_values(array_filter($volunteerSummary, fn($i) => $i['status_label'] === 'SEBAGIAN'));
-            }
-        }
-
-        // ==========================================
-        // 2. KALKULASI ARUS KAS / CASHFLOW TERPADU
-        // ==========================================
-        $totalKasVolunteer = (int) CashPayment::sum('amount_paid');
-        $totalDanaUsaha = (int) CashInflow::where('category', 'dana_usaha')->sum('amount');
-        $totalJanjiIman = (int) CashInflow::where('category', 'janji_iman')->sum('amount');
-        $totalDonatur = (int) CashInflow::where('category', 'donatur')->sum('amount');
-        $totalLainLainInflow = (int) CashInflow::where('category', 'lain_lain')->sum('amount');
-        $totalInflows = $totalDanaUsaha + $totalJanjiIman + $totalDonatur + $totalLainLainInflow;
-
-        // Total Masuk (Semua Sumber: Kas Anak + Danus + Janji Iman + Donatur)
-        $totalMasuk = $totalKasVolunteer + $totalInflows;
-
-        // Total Keluar
-        $totalKeluar = (int) CashExpense::sum('amount');
-
-        // Saldo Kas Riil
-        $saldoAkhir = $totalMasuk - $totalKeluar;
-
-        // Perhitungan Bulan Ini
-        $currentMonth = date('Y-m');
-        $kasVolBulanIni = (int) CashPayment::where('paid_at', 'like', "$currentMonth%")->sum('amount_paid');
-        $inflowBulanIni = (int) CashInflow::where('received_date', 'like', "$currentMonth%")->sum('amount');
-        $masukBulanIni = $kasVolBulanIni + $inflowBulanIni;
-        $keluarBulanIni = (int) CashExpense::where('expense_date', 'like', "$currentMonth%")->sum('amount');
-        $netBulanIni = $masukBulanIni - $keluarBulanIni;
-
-        // Breakdown Pengeluaran per Kategori
-        $expensesByCategory = CashExpense::selectRaw('category, SUM(amount) as total_amount, COUNT(id) as total_tx')
-            ->groupBy('category')
-            ->orderByDesc('total_amount')
-            ->get();
-
-        // ==========================================
-        // 3. DAFTAR PEMASUKAN KHUSUS (INFLOWS)
-        // ==========================================
-        $inflowQuery = CashInflow::query();
-        if ($request->filled('inflow_cat') && $request->inflow_cat !== 'all') {
-            $inflowQuery->where('category', $request->inflow_cat);
-        }
-        if ($request->filled('inflow_search')) {
-            $inflowQuery->where(function($q) use ($request) {
-                $q->where('title', 'like', '%' . $request->inflow_search . '%')
-                  ->orWhere('payer_name', 'like', '%' . $request->inflow_search . '%')
-                  ->orWhere('notes', 'like', '%' . $request->inflow_search . '%');
-            });
-        }
-        $allInflows = $inflowQuery->latest('received_date')->latest('id')->paginate(15, ['*'], 'inflows_page');
-
-        // ==========================================
-        // 4. DAFTAR PENGELUARAN (EXPENSES)
-        // ==========================================
-        $expenseQuery = CashExpense::query();
-        if ($request->filled('expense_cat') && $request->expense_cat !== 'all') {
-            $expenseQuery->where('category', $request->expense_cat);
-        }
-        if ($request->filled('expense_search')) {
-            $expenseQuery->where(function($q) use ($request) {
-                $q->where('title', 'like', '%' . $request->expense_search . '%')
-                  ->orWhere('notes', 'like', '%' . $request->expense_search . '%');
-            });
-        }
-        $allExpenses = $expenseQuery->latest('expense_date')->latest('id')->paginate(15, ['*'], 'expenses_page');
-
-        // ==========================================
-        // 5. BUKU KAS UMUM (GENERAL CASH FLOW LEDGER)
-        // ==========================================
-        $ledgerItems = collect();
-
-        // A. Dari Kas Anak & Remaja
-        $allPayments = CashPayment::with(['volunteer', 'period'])->get();
-        foreach ($allPayments as $p) {
-            $volName = $p->volunteer->name ?? 'Anak / Anggota';
-            $perName = $p->period->name ?? 'Periode';
-            $ledgerItems->push((object)[
-                'id' => $p->id,
-                'source_type' => 'kas_payment',
-                'date' => $p->paid_at->format('Y-m-d'),
-                'type' => 'inflow',
-                'category_key' => 'kas_volunteer',
-                'category_label' => 'Kas Anak',
-                'category_bg' => 'rgba(255, 255, 255, 0.05)',
-                'category_color' => '#CBD5E1',
-                'category_icon' => 'fa-child-reaching',
-                'title' => "Uang Kas {$perName} - {$volName}",
-                'person' => $volName,
-                'amount' => (int) $p->amount_paid,
-                'payment_method' => $p->payment_method,
-                'notes' => $p->notes,
-                'proof_url' => $p->proof_image ? (file_exists(public_path('uploads/cash_proofs/' . basename($p->proof_image))) ? asset('uploads/cash_proofs/' . basename($p->proof_image)) : asset($p->proof_image)) : null,
-                'recorded_by' => $p->recorded_by ?? 'Bendahara',
-                'delete_route' => route('admin.kas.payment.delete', $p->id),
-                'created_at' => $p->created_at,
-            ]);
-        }
-
-        // B. Dari Inflows (Dana Usaha, Janji Iman, Donatur, Lainnya)
-        $rawInflows = CashInflow::all();
-        foreach ($rawInflows as $inf) {
-            $catInfo = $inf->category_info;
-            $ledgerItems->push((object)[
-                'id' => $inf->id,
-                'source_type' => 'inflow',
-                'date' => $inf->received_date->format('Y-m-d'),
-                'type' => 'inflow',
-                'category_key' => $inf->category,
-                'category_label' => $catInfo['label'],
-                'category_bg' => $catInfo['bg'],
-                'category_color' => $catInfo['color'],
-                'category_icon' => $catInfo['icon'],
-                'title' => $inf->title,
-                'person' => $inf->payer_name ?: 'Donatur / Pembeli',
-                'amount' => (int) $inf->amount,
-                'payment_method' => $inf->payment_method,
-                'notes' => $inf->notes,
-                'proof_url' => $inf->proof_url,
-                'recorded_by' => $inf->recorded_by ?? 'Bendahara',
-                'delete_route' => route('admin.kas.inflow.delete', $inf->id),
-                'created_at' => $inf->created_at,
-            ]);
-        }
-
-        // C. Dari Pengeluaran (Expenses)
-        $rawExpenses = CashExpense::all();
-        foreach ($rawExpenses as $exp) {
-            $catInfo = $exp->category_info;
-            $ledgerItems->push((object)[
-                'id' => $exp->id,
-                'source_type' => 'expense',
-                'date' => $exp->expense_date->format('Y-m-d'),
-                'type' => 'expense',
-                'category_key' => 'pengeluaran',
-                'category_label' => $catInfo['label'],
-                'category_bg' => $catInfo['bg'],
-                'category_color' => $catInfo['color'],
-                'category_icon' => $catInfo['icon'],
-                'title' => $exp->title,
-                'person' => $exp->category ?: 'Operasional',
-                'amount' => (int) $exp->amount,
-                'payment_method' => 'cash',
-                'notes' => $exp->notes,
-                'proof_url' => $exp->receipt_url,
-                'recorded_by' => $exp->recorded_by ?? 'Bendahara',
-                'delete_route' => route('admin.kas.expense.delete', $exp->id),
-                'created_at' => $exp->created_at,
-            ]);
-        }
-
-        // Hitung Saldo Berjalan (Urut kronologis tertua ke terbaru)
-        $sortedChronological = $ledgerItems->sortBy([
-            ['date', 'asc'],
-            ['created_at', 'asc'],
-            ['id', 'asc'],
-        ])->values();
-
-        $running = 0;
-        foreach ($sortedChronological as $item) {
-            if ($item->type === 'inflow') {
-                $running += $item->amount;
-            } else {
-                $running -= $item->amount;
-            }
-            $item->running_balance = $running;
-        }
-
-        // Untuk tampilan Buku Kas Ledger, tampilkan transaksi terbaru di paling atas
-        $ledgerDisplay = $sortedChronological->reverse()->values();
-
-        // Terapkan filter jika ada
-        if ($request->filled('ledger_type') && $request->ledger_type !== 'all') {
-            $ledgerDisplay = $ledgerDisplay->where('type', $request->ledger_type)->values();
-        }
-        if ($request->filled('ledger_cat') && $request->ledger_cat !== 'all') {
-            $ledgerDisplay = $ledgerDisplay->where('category_key', $request->ledger_cat)->values();
-        }
-        if ($request->filled('ledger_month')) {
-            $ledgerDisplay = $ledgerDisplay->filter(function($i) use ($request) {
-                return str_starts_with($i->date, $request->ledger_month);
-            })->values();
-        }
-
-        // Data transaksi ringkas terbaru
-        $recentPayments = CashPayment::with(['volunteer', 'period'])->latest()->take(6)->get();
-        $recentExpenses = CashExpense::latest()->take(6)->get();
-        $recentInflows = CashInflow::latest()->take(6)->get();
-
-        // Ambil daftar divisi unik untuk filter
-        $divisions = CashVolunteer::distinct()->pluck('division')->filter()->values();
-
-        // Log CCTV jika ada tabel activity_logs
-        if (Schema::hasTable('activity_logs')) {
-            $cctv_kas = ActivityLog::where('action', 'like', '%KAS%')
-                ->orWhere('action', 'like', '%CASHFLOW%')
-                ->latest()->take(15)->get();
-        } else {
-            $cctv_kas = collect();
-        }
-
-        return view('admin.kas.index', compact(
-            'user',
-            'volunteers',
-            'volunteerSummary',
-            'allPeriods',
-            'totalKasVolunteer',
-            'totalDanaUsaha',
-            'totalJanjiIman',
-            'totalDonatur',
-            'totalLainLainInflow',
-            'totalInflows',
-            'totalMasuk',
-            'totalKeluar',
-            'saldoAkhir',
-            'masukBulanIni',
-            'keluarBulanIni',
-            'netBulanIni',
-            'totalTunggakanKeseluruhan',
-            'bankInfo',
-            'defaultNominal',
-            'recentPayments',
-            'recentExpenses',
-            'recentInflows',
-            'allInflows',
-            'allExpenses',
-            'ledgerDisplay',
-            'expensesByCategory',
-            'divisions',
-            'cctv_kas'
-        ));
+        return view('admin.kas.index', [
+            'saring' => $saring,
+            'disaring' => (bool) array_filter($saring),
+            'saldo' => $buku->last()->saldo ?? 0,
+            'bulanMasuk' => $bulanIni->where('masuk', true)->sum('jumlah'),
+            'bulanKeluar' => $bulanIni->where('masuk', false)->sum('jumlah'),
+            'sumber' => $buku->groupBy('masuk')->map(fn ($c) => $c->groupBy('kategori')->map->sum('jumlah')->sortDesc()),
+            'jenisAda' => $buku->unique('jenis')->sortBy('kategori')->groupBy('masuk'),
+            'cocokMasuk' => $cocok->where('masuk', true)->sum('jumlah'),
+            'cocokKeluar' => $cocok->where('masuk', false)->sum('jumlah'),
+            'baris' => (new LengthAwarePaginator($cocok->forPage($kini, 40), $cocok->count(), 40, $kini, ['path' => $request->url()]))->withQueryString(),
+            'rekening' => CashSetting::rekening(),
+        ]);
     }
 
-    /**
-     * Catat Pemasukan Baru (Dana Usaha, Janji Iman, Dana Donatur, Lainnya)
-     */
+    /** Halaman 2: siapa yang sudah dan belum bayar uang kas. */
+    public function anak(Request $request)
+    {
+        self::ensureTablesExist();
+        $saring = $this->saringan($request, ['status', 'kelompok', 'cari']);
+
+        $periode = $this->periodeAktif();
+        $semua = CashVolunteer::with('payments')->orderBy('name')->get()->each(function ($v) use ($periode) {
+            $v->sisa = $v->getTotalTunggakan($periode);
+            $v->keadaan = $v->sisa === 0 ? 'lunas' : ($v->payments->where('amount_paid', '>', 0)->isNotEmpty() ? 'sebagian' : 'belum');
+            $v->belum = $v->getUnpaidPeriods($periode)->map(function ($p) use ($v) {
+                $bayar = $v->getPeriodDetail($p)->amount_paid;
+
+                return $p->name . ($bayar ? ' baru ' . Uang::rp($bayar) : '');
+            })->join(', ');
+        });
+        $aktif = $semua->where('is_active', true);
+
+        return view('admin.kas.anak', [
+            'saring' => $saring,
+            'disaring' => (bool) array_filter($saring),
+            'periode' => $periode,
+            'aktif' => $aktif,
+            'orang' => ($saring['status'] === 'nonaktif' ? $semua->where('is_active', false) : $aktif)
+                ->when(in_array($saring['status'], ['sebagian', 'lunas']), fn ($c) => $c->where('keadaan', $saring['status']))
+                ->when($saring['status'] === 'belum', fn ($c) => $c->where('sisa', '>', 0))
+                ->when($saring['kelompok'], fn ($c, $k) => $c->where('division', $k))
+                ->when($saring['cari'], fn ($c, $j) => $c->filter(fn ($v) => mb_stripos("{$v->name} {$v->phone}", $j) !== false)),
+            'kelompok' => $semua->pluck('division')->filter()->unique()->sort()->values(),
+        ]);
+    }
+
+    /** Halaman 3: bulan yang ditagih, rekening, dan riwayat perubahan. */
+    public function atur()
+    {
+        self::ensureTablesExist();
+        ActivityLog::ensureTableExists();
+
+        return view('admin.kas.atur', [
+            'periode' => $this->periodeAktif()->loadSum('payments', 'amount_paid'),
+            'rekening' => CashSetting::rekening(),
+            'riwayat' => ActivityLog::where('action', 'like', '%KAS%')->orWhere('action', 'like', '%CASHFLOW%')->latest()->latest('id')->take(30)->get(),
+        ]);
+    }
+
+    /** Isian saringan dari alamat halaman. Yang bukan teks dianggap kosong. */
+    private function saringan(Request $request, array $nama): array
+    {
+        return array_map(fn ($isi) => is_string($isi) ? trim($isi) : '', array_merge(array_fill_keys($nama, ''), $request->only($nama)));
+    }
+
+    /** Bulan yang ditagih, dari yang paling lama. Kalau belum ada sama sekali, mulai dari Oktober 2026. */
+    private function periodeAktif(): Collection
+    {
+        if (! CashPeriod::exists()) {
+            foreach ([['Oktober', 4, '2026-10-31'], ['November', 5, '2026-11-30']] as [$bulan, $minggu, $batas]) {
+                CashPeriod::create(['name' => "Kas {$bulan} 2026", 'weeks_count' => $minggu, 'amount' => $minggu * CashPeriod::PER_MINGGU, 'due_date' => $batas, 'is_active' => true]);
+            }
+        }
+
+        return CashPeriod::where('is_active', true)->orderBy('id')->get();
+    }
+
+    /** Semua uang masuk dan keluar dari yang paling lama, lengkap dengan saldo sesudahnya. */
+    private function buku(): Collection
+    {
+        $kas = CashPayment::with(['volunteer', 'period'])->get()->map(fn ($p) => (object) [
+            'masuk' => true, 'jenis' => 'kas', 'kategori' => 'Uang kas', 'tanggal' => $p->paid_at->format('Y-m-d'),
+            'judul' => ($p->period->name ?? 'Kas') . ', ' . ($p->volunteer->name ?? 'tanpa nama'), 'orang' => $p->volunteer->name ?? '',
+            'jumlah' => $p->amount_paid, 'metode' => $p->payment_method, 'catatan' => $p->notes, 'bukti' => $p->proof_url,
+            'oleh' => $p->recorded_by, 'hapus' => route('admin.kas.payment.delete', $p->id), 'dibuat' => $p->created_at, 'id' => $p->id,
+        ]);
+        $masuk = CashInflow::all()->map(fn ($m) => (object) [
+            'masuk' => true, 'jenis' => $m->category, 'kategori' => $m->kategori, 'tanggal' => $m->received_date->format('Y-m-d'),
+            'judul' => $m->title, 'orang' => trim("{$m->payer_name} {$m->phone}"),
+            'jumlah' => $m->amount, 'metode' => $m->payment_method, 'catatan' => $m->notes, 'bukti' => $m->proof_url,
+            'oleh' => $m->recorded_by, 'hapus' => route('admin.kas.inflow.delete', $m->id), 'dibuat' => $m->created_at, 'id' => $m->id,
+        ]);
+        $keluar = CashExpense::all()->map(fn ($k) => (object) [
+            'masuk' => false, 'jenis' => "keluar:{$k->category}", 'kategori' => $k->category ?: 'Lainnya', 'tanggal' => $k->expense_date->format('Y-m-d'),
+            'judul' => $k->title, 'orang' => '',
+            'jumlah' => $k->amount, 'metode' => 'cash', 'catatan' => $k->notes, 'bukti' => $k->receipt_url,
+            'oleh' => $k->recorded_by, 'hapus' => route('admin.kas.expense.delete', $k->id), 'dibuat' => $k->created_at, 'id' => $k->id,
+        ]);
+
+        $saldo = 0;
+
+        return $kas->concat($masuk)->concat($keluar)
+            ->sortBy([['tanggal', 'asc'], ['dibuat', 'asc'], ['id', 'asc']])->values()
+            ->each(function ($b) use (&$saldo) {
+                $b->saldo = $saldo += $b->masuk ? $b->jumlah : -$b->jumlah;
+            });
+    }
+
+    /** Aturan jumlah uang: boleh ditulis 20000, 20.000, atau Rp 20.000. */
+    private function periksa(Request $request, array $aturan): array
+    {
+        $request->merge(['amount' => Uang::angka($request->input('amount'))]);
+
+        return $request->validate($aturan + ['amount' => 'required|integer|min:1|max:4000000000'], [
+            'amount.required' => 'Jumlah uangnya belum diisi.',
+            'amount.min' => 'Jumlah uangnya belum diisi.',
+            'before_or_equal' => 'Tanggalnya belum lewat. Pilih hari ini atau sebelumnya.',
+            'image' => 'Buktinya harus berupa foto JPG, PNG, atau WEBP.',
+            'mimes' => 'Buktinya harus berupa foto JPG, PNG, atau WEBP.',
+            'uploaded' => 'Fotonya terlalu besar untuk server. Paling besar ' . Unggah::batasMb() . ' MB.',
+            'proof_image.max' => 'Fotonya terlalu besar. Paling besar ' . Unggah::batasMb() . ' MB.',
+            'receipt_image.max' => 'Fotonya terlalu besar. Paling besar ' . Unggah::batasMb() . ' MB.',
+            'amount.max' => 'Jumlah uangnya terlalu besar. Cek lagi nolnya.',
+        ]);
+    }
+
+    private function aturanFoto(): string
+    {
+        return 'nullable|image|mimes:jpeg,png,jpg,webp|max:' . Unggah::batasMb() * 1024;
+    }
+
+    private function simpanFoto(Request $request, string $isian, string $folder): ?string
+    {
+        if (! $request->hasFile($isian)) return null;
+        $nama = bin2hex(random_bytes(12)) . '.' . $request->file($isian)->extension();
+        $request->file($isian)->move(public_path("uploads/{$folder}"), $nama);
+
+        return "uploads/{$folder}/{$nama}";
+    }
+
+    private function hapusFoto(?string $alamat): void
+    {
+        if ($alamat && str_starts_with($alamat, 'uploads/') && is_file(public_path($alamat))) {
+            @unlink(public_path($alamat));
+        }
+    }
+
+    /** Uang masuk selain uang kas: dana usaha, janji iman, donatur, lainnya. */
     public function storeInflow(Request $request)
     {
-        $request->validate([
+        $isi = $this->periksa($request, [
             'title' => 'required|string|max:255',
-            'category' => 'required|in:dana_usaha,janji_iman,donatur,lain_lain',
-            'amount' => 'required|numeric|min:1',
-            'received_date' => 'required|date',
+            'category' => 'required|in:' . implode(',', array_keys(CashInflow::KATEGORI)),
+            'received_date' => 'required|date|before_or_equal:today',
             'payer_name' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:30',
-            'payment_method' => 'required|in:transfer,cash,qris',
-            'notes' => 'nullable|string',
-            'proof_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'payment_method' => 'required|in:' . self::METODE,
+            'notes' => 'nullable|string|max:2000',
+            'proof_image' => $this->aturanFoto(),
         ]);
+        $isi['proof_image'] = $this->simpanFoto($request, 'proof_image', 'cash_inflows');
+        $m = CashInflow::create($isi + ['recorded_by' => $request->user()->name]);
+        ActivityLog::catat('CATAT PEMASUKAN CASHFLOW', "mencatat uang masuk " . Uang::rp($m->amount) . " ({$m->kategori}): {$m->title}");
 
-        $proofPath = null;
-        if ($request->hasFile('proof_image')) {
-            $destDir = public_path('uploads/cash_inflows');
-            if (!file_exists($destDir)) {
-                mkdir($destDir, 0755, true);
-            }
-            $fileName = 'inflow_' . time() . '_' . uniqid() . '.' . $request->file('proof_image')->extension();
-            $request->file('proof_image')->move($destDir, $fileName);
-            $proofPath = 'uploads/cash_inflows/' . $fileName;
-        }
-
-        $user = auth()->user();
-
-        $inflow = CashInflow::create([
-            'title' => $request->title,
-            'category' => $request->category,
-            'amount' => (int) $request->amount,
-            'received_date' => $request->received_date,
-            'payer_name' => $request->payer_name,
-            'phone' => $request->phone,
-            'payment_method' => $request->payment_method,
-            'notes' => $request->notes,
-            'proof_image' => $proofPath,
-            'recorded_by' => $user->name,
-        ]);
-
-        if (Schema::hasTable('activity_logs')) {
-            $catLabel = $inflow->category_info['label'] ?? $request->category;
-            ActivityLog::create([
-                'user_name' => $user->name,
-                'role' => $user->role,
-                'action' => 'CATAT PEMASUKAN CASHFLOW',
-                'description' => "{$user->name} mencatat pemasukan [{$catLabel}]: {$request->title} (Rp " . number_format($request->amount, 0, ',', '.') . ")",
-            ]);
-        }
-
-        return back()->with('success', 'Pemasukan kas berhasil dicatat.');
+        return back()->with('success', 'Uang masuk ' . Uang::rp($m->amount) . ' sudah dicatat.');
     }
 
-    /**
-     * Hapus Pemasukan Kas
-     */
     public function deleteInflow($id)
     {
-        $inflow = CashInflow::findOrFail($id);
-        $title = $inflow->title;
+        $m = CashInflow::findOrFail($id);
+        $m->delete();
+        $this->hapusFoto($m->proof_image);
+        ActivityLog::catat('HAPUS PEMASUKAN CASHFLOW', 'menghapus uang masuk ' . Uang::rp($m->amount) . " tanggal {$m->received_date->format('d/m/Y')}: {$m->title}");
 
-        if ($inflow->proof_image && file_exists(public_path($inflow->proof_image))) {
-            @unlink(public_path($inflow->proof_image));
-        }
-
-        $inflow->delete();
-
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => auth()->user()->name,
-                'role' => auth()->user()->role,
-                'action' => 'HAPUS PEMASUKAN CASHFLOW',
-                'description' => auth()->user()->name . " menghapus data pemasukan kas: {$title}",
-            ]);
-        }
-
-        return back()->with('success', 'Data pemasukan berhasil dihapus.');
+        return back()->with('success', 'Catatan uang masuk sudah dihapus.');
     }
 
-    /**
-     * Catat Pengeluaran Baru
-     */
     public function storeExpense(Request $request)
     {
-        $request->validate([
+        $isi = $this->periksa($request, [
             'title' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:1',
-            'expense_date' => 'required|date',
+            'expense_date' => 'required|date|before_or_equal:today',
             'category' => 'required|string|max:100',
-            'notes' => 'nullable|string',
-            'receipt_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'notes' => 'nullable|string|max:2000',
+            'receipt_image' => $this->aturanFoto(),
         ]);
+        $isi['receipt_image'] = $this->simpanFoto($request, 'receipt_image', 'cash_receipts');
+        $k = CashExpense::create($isi + ['recorded_by' => $request->user()->name]);
+        ActivityLog::catat('CATAT PENGELUARAN CASHFLOW', 'mencatat uang keluar ' . Uang::rp($k->amount) . " ({$k->category}): {$k->title}");
 
-        $receiptPath = null;
-        if ($request->hasFile('receipt_image')) {
-            $destDir = public_path('uploads/cash_receipts');
-            if (!file_exists($destDir)) {
-                mkdir($destDir, 0755, true);
-            }
-            $fileName = 'receipt_' . time() . '_' . uniqid() . '.' . $request->file('receipt_image')->extension();
-            $request->file('receipt_image')->move($destDir, $fileName);
-            $receiptPath = 'uploads/cash_receipts/' . $fileName;
-        }
-
-        $user = auth()->user();
-
-        $expense = CashExpense::create([
-            'title' => $request->title,
-            'amount' => (int) $request->amount,
-            'expense_date' => $request->expense_date,
-            'category' => $request->category,
-            'notes' => $request->notes,
-            'receipt_image' => $receiptPath,
-            'recorded_by' => $user->name,
-        ]);
-
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => $user->name,
-                'role' => $user->role,
-                'action' => 'CATAT PENGELUARAN CASHFLOW',
-                'description' => "{$user->name} mencatat pengeluaran [{$request->category}]: {$request->title} (Rp " . number_format($request->amount, 0, ',', '.') . ")",
-            ]);
-        }
-
-        return back()->with('success', 'Pengeluaran kas berhasil dicatat.');
+        return back()->with('success', 'Uang keluar ' . Uang::rp($k->amount) . ' sudah dicatat.');
     }
 
-    /**
-     * Hapus Pengeluaran Kas
-     */
     public function deleteExpense($id)
     {
-        $expense = CashExpense::findOrFail($id);
-        $title = $expense->title;
+        $k = CashExpense::findOrFail($id);
+        $k->delete();
+        $this->hapusFoto($k->receipt_image);
+        ActivityLog::catat('HAPUS PENGELUARAN CASHFLOW', 'menghapus uang keluar ' . Uang::rp($k->amount) . " tanggal {$k->expense_date->format('d/m/Y')}: {$k->title}");
 
-        if ($expense->receipt_image && file_exists(public_path($expense->receipt_image))) {
-            @unlink(public_path($expense->receipt_image));
-        }
-
-        $expense->delete();
-
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => auth()->user()->name,
-                'role' => auth()->user()->role,
-                'action' => 'HAPUS PENGELUARAN CASHFLOW',
-                'description' => auth()->user()->name . " menghapus data pengeluaran kas: {$title}",
-            ]);
-        }
-
-        return back()->with('success', 'Data pengeluaran berhasil dihapus.');
+        return back()->with('success', 'Catatan uang keluar sudah dihapus.');
     }
 
-    /**
-     * Catat Pembayaran Kas Anak / Remaja
-     * Mendukung: Pembayaran lunas, cicil per minggu (@ Rp 5.000), atau custom amount.
-     */
+    /** Uang kas satu anak. Tanpa pilihan bulan, uangnya melunasi bulan yang paling lama dulu. */
     public function storePayment(Request $request)
     {
-        $request->validate([
+        $isi = $this->periksa($request, [
             'cash_volunteer_id' => 'required|exists:cash_volunteers,id',
             'period_id' => 'nullable|exists:cash_periods,id',
-            'period_ids' => 'nullable|array',
-            'period_ids.*' => 'exists:cash_periods,id',
-            'paid_at' => 'required|date',
-            'payment_method' => 'required|in:cash,transfer,qris',
-            'pay_type' => 'nullable|in:full,weeks,custom',
-            'weeks_count_paid' => 'nullable|integer|min:1|max:5',
-            'custom_amount' => 'nullable|numeric|min:1000',
-            'payment_mode' => 'nullable|in:add,set',
-            'notes' => 'nullable|string',
-            'proof_image' => 'nullable|image|max:3072',
+            'paid_at' => 'required|date|before_or_equal:today',
+            'payment_method' => 'required|in:' . self::METODE,
+            'notes' => 'nullable|string|max:500',
+            'proof_image' => $this->aturanFoto(),
         ]);
 
-        $volunteer = CashVolunteer::findOrFail($request->cash_volunteer_id);
-        $user = auth()->user();
+        [$anak, $sisa, $bulan] = DB::transaction(function () use ($request, $isi) {
+            // Dikunci supaya dua catatan yang masuk bersamaan tidak saling menimpa
+            $anak = CashVolunteer::with('payments')->lockForUpdate()->findOrFail($isi['cash_volunteer_id']);
+            $periode = $this->periodeAktif()->when($isi['period_id'] ?? null, fn ($c, $id) => $c->where('id', (int) $id));
+            $sisa = $anak->getTotalTunggakan($periode);
+            if ($isi['amount'] > $sisa) return [$anak, $sisa, null];
 
-        // Upload bukti jika ada
-        $proofPath = null;
-        if ($request->hasFile('proof_image')) {
-            $destDir = public_path('uploads/cash_proofs');
-            if (!file_exists($destDir)) {
-                mkdir($destDir, 0755, true);
+            $foto = $this->simpanFoto($request, 'proof_image', 'cash_proofs');
+            $uang = (int) $isi['amount'];
+            $bulan = [];
+            foreach ($anak->getUnpaidPeriods($periode) as $p) {
+                if ($uang === 0) break;
+                $detail = $anak->getPeriodDetail($p);
+                $bayar = min($uang, $detail->remaining);
+                $uang -= $bayar;
+                $bulan[] = $p->name;
+                $lama = $detail->payment;
+                $catatan = date('d/m/Y', strtotime($isi['paid_at'])) . ' ' . Uang::rp($bayar) . (($isi['notes'] ?? null) ? " ({$isi['notes']})" : '');
+                CashPayment::updateOrCreate(['cash_volunteer_id' => $anak->id, 'cash_period_id' => $p->id], [
+                    'amount_paid' => $detail->amount_paid + $bayar,
+                    'paid_at' => $isi['paid_at'],
+                    'payment_method' => $isi['payment_method'],
+                    'proof_image' => $foto ?? $lama?->proof_image,
+                    'notes' => $lama?->notes ? "{$lama->notes}; {$catatan}" : $catatan,
+                    'recorded_by' => $request->user()->name,
+                ]);
             }
-            $fileName = 'proof_' . time() . '_' . uniqid() . '.' . $request->file('proof_image')->extension();
-            $request->file('proof_image')->move($destDir, $fileName);
-            $proofPath = 'uploads/cash_proofs/' . $fileName;
+
+            return [$anak, $sisa, implode(', ', $bulan)];
+        });
+
+        if ($bulan === null) {
+            return back()->withInput()->with('error', $sisa === 0
+                ? "Uang kas {$anak->name} sudah lunas. Buka bulan baru dulu kalau mau mencatat untuk bulan berikutnya."
+                : "Belum dicatat: sisa uang kas {$anak->name} hanya " . Uang::rp($sisa) . '. Buka bulan baru dulu kalau uangnya untuk bulan berikutnya.');
         }
+        ActivityLog::catat('CATAT PEMBAYARAN KAS', 'mencatat uang kas ' . Uang::rp($isi['amount']) . " dari {$anak->name} ({$bulan})");
 
-        $recordedCount = 0;
-        $totalPaidThisTime = 0;
-
-        // Skenario 1: Bayar single period dengan opsi mingguan / kustom / lunas
-        if ($request->filled('period_id')) {
-            $period = CashPeriod::findOrFail($request->period_id);
-            $existing = CashPayment::where('cash_volunteer_id', $volunteer->id)
-                ->where('cash_period_id', $period->id)
-                ->first();
-            $prevPaid = $existing ? $existing->amount_paid : 0;
-
-            $payType = $request->pay_type ?: 'full';
-            $mode = $request->payment_mode ?: 'add';
-
-            if ($payType === 'weeks') {
-                $weeks = (int)$request->weeks_count_paid ?: 1;
-                $amountNow = $weeks * 5000;
-                $noteDesc = "Bayar {$weeks} minggu (@ Rp 5.000 = Rp " . number_format($amountNow, 0, ',', '.') . ")";
-            } elseif ($payType === 'custom') {
-                $amountNow = (int)$request->custom_amount;
-                $noteDesc = "Bayar nominal Rp " . number_format($amountNow, 0, ',', '.');
-            } else { // 'full'
-                $remaining = max(0, $period->amount - $prevPaid);
-                $amountNow = $remaining > 0 ? $remaining : $period->amount;
-                $noteDesc = "Bayar lunas periode ({$period->weeks_count} mgg - Rp " . number_format($period->amount, 0, ',', '.') . ")";
-            }
-
-            if ($mode === 'set') {
-                $newTotal = min($period->amount, $amountNow);
-            } else {
-                $newTotal = min($period->amount, $prevPaid + $amountNow);
-            }
-
-            $combinedNotes = trim(($request->notes ? $request->notes . ' | ' : '') . $noteDesc);
-
-            CashPayment::updateOrCreate(
-                [
-                    'cash_volunteer_id' => $volunteer->id,
-                    'cash_period_id' => $period->id,
-                ],
-                [
-                    'amount_paid' => $newTotal,
-                    'paid_at' => $request->paid_at,
-                    'payment_method' => $request->payment_method,
-                    'proof_image' => $proofPath ?: ($existing ? $existing->proof_image : null),
-                    'notes' => $combinedNotes,
-                    'recorded_by' => $user->name,
-                ]
-            );
-
-            $recordedCount = 1;
-            $totalPaidThisTime = $amountNow;
-        } 
-        // Skenario 2: Bayar multi-periode (checkbox array)
-        elseif ($request->filled('period_ids')) {
-            foreach ($request->period_ids as $periodId) {
-                $period = CashPeriod::find($periodId);
-                if (!$period) continue;
-
-                $existing = CashPayment::where('cash_volunteer_id', $volunteer->id)
-                    ->where('cash_period_id', $period->id)
-                    ->first();
-                $prevPaid = $existing ? $existing->amount_paid : 0;
-                $remaining = max(0, $period->amount - $prevPaid);
-
-                CashPayment::updateOrCreate(
-                    [
-                        'cash_volunteer_id' => $volunteer->id,
-                        'cash_period_id' => $period->id,
-                    ],
-                    [
-                        'amount_paid' => $period->amount,
-                        'paid_at' => $request->paid_at,
-                        'payment_method' => $request->payment_method,
-                        'proof_image' => $proofPath ?: ($existing ? $existing->proof_image : null),
-                        'notes' => $request->notes ?: "Lunas Kas ({$period->weeks_count} mgg x Rp 5.000)",
-                        'recorded_by' => $user->name,
-                    ]
-                );
-                $recordedCount++;
-                $totalPaidThisTime += ($remaining > 0 ? $remaining : $period->amount);
-            }
-        } else {
-            return back()->with('error', 'Silakan pilih periode kas yang ingin dibayar.');
-        }
-
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => $user->name,
-                'role' => $user->role,
-                'action' => 'CATAT PEMBAYARAN KAS',
-                'description' => "{$user->name} mencatat pembayaran kas anak: {$volunteer->name} sebesar Rp " . number_format($totalPaidThisTime, 0, ',', '.') . " ({$recordedCount} periode)",
-            ]);
-        }
-
-        return back()->with('success', "Berhasil mencatat pembayaran kas {$volunteer->name} sebesar Rp " . number_format($totalPaidThisTime, 0, ',', '.') . ".");
+        return back()->with('success', 'Uang kas ' . Uang::rp($isi['amount']) . " dari {$anak->name} sudah dicatat ({$bulan}).");
     }
 
-    /**
-     * Hapus Pembayaran Kas
-     */
     public function deletePayment($id)
     {
-        $payment = CashPayment::with(['volunteer', 'period'])->findOrFail($id);
-        $volunteerName = $payment->volunteer->name ?? 'Anak / Anggota';
-        $periodName = $payment->period->name ?? 'Periode';
+        $p = CashPayment::with(['volunteer', 'period'])->findOrFail($id);
+        $p->delete();
+        if (! CashPayment::where('proof_image', $p->proof_image)->exists()) $this->hapusFoto($p->proof_image); // satu foto bisa untuk beberapa bulan
+        ActivityLog::catat('HAPUS PEMBAYARAN KAS', 'menghapus uang kas ' . Uang::rp($p->amount_paid) . ' dari ' . ($p->volunteer->name ?? '-') . ' (' . ($p->period->name ?? '-') . ')');
 
-        $payment->delete();
-
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => auth()->user()->name,
-                'role' => auth()->user()->role,
-                'action' => 'HAPUS PEMBAYARAN KAS',
-                'description' => auth()->user()->name . " menghapus data pembayaran {$periodName} untuk {$volunteerName}",
-            ]);
-        }
-
-        return back()->with('success', 'Data pembayaran berhasil dihapus.');
+        return back()->with('success', 'Catatan uang kas sudah dihapus.');
     }
 
-    /**
-     * Fitur One-Click WhatsApp: Rekam CCTV & Redirect ke WhatsApp Web/App
-     */
+    /** Catat di riwayat, lalu buka chat WhatsApp yang pesannya sudah terisi. */
     public function sendWaReminder($id)
     {
-        $user = auth()->user();
-        $volunteer = CashVolunteer::with('payments')->findOrFail($id);
-        $allPeriods = CashPeriod::where('is_active', true)->orderBy('id', 'asc')->get();
-        $unpaidPeriods = $volunteer->getUnpaidPeriods($allPeriods);
+        $anak = CashVolunteer::with('payments')->findOrFail($id);
+        $belum = $anak->getUnpaidPeriods($this->periodeAktif());
+        if ($belum->isEmpty()) return redirect()->route('admin.kas.anak')->with('success', "Uang kas {$anak->name} sudah lunas.");
+        if (! $anak->punya_nomor) return redirect()->route('admin.kas.anak')->with('error', "Nomor WhatsApp {$anak->name} belum ada. Isi dulu lewat Ubah.");
 
-        if ($unpaidPeriods->isEmpty()) {
-            return back()->with('success', "Anak/Remaja {$volunteer->name} sudah lunas semua kasnya!");
-        }
+        ActivityLog::catat('KIRIM WA KAS', "mengingatkan uang kas {$anak->name} lewat WhatsApp (sisa " . Uang::rp($anak->getTotalTunggakan($belum)) . ')');
 
-        $bankInfo = CashSetting::get('bank_info', 'BCA 6390086774 a.n Hizqia Chandra Wiguno');
-        $waUrl = $volunteer->generateWaLink($unpaidPeriods, $bankInfo);
-
-        // Rekam CCTV Log
-        if (Schema::hasTable('activity_logs')) {
-            $totalSisa = $volunteer->getTotalTunggakan($allPeriods);
-            ActivityLog::create([
-                'user_name' => $user->name,
-                'role' => $user->role,
-                'action' => 'KIRIM WA KAS',
-                'description' => "{$user->name} mengirimkan pengingat tunggakan kas via WhatsApp ke {$volunteer->name} (Total Sisa: Rp " . number_format($totalSisa, 0, ',', '.') . ")",
-            ]);
-        }
-
-        return redirect()->away($waUrl);
+        return redirect()->away($anak->generateWaLink($belum, CashSetting::rekening()));
     }
 
-    /**
-     * Tambah Data Anak / Remaja Kas Baru
-     */
+    private function isiAnak(Request $request): array
+    {
+        $isi = $request->validate([
+            'name' => 'required|string|max:255',
+            'phone' => 'nullable|string|max:30',
+            'division' => 'required|string|max:100',
+            'is_active' => 'sometimes|boolean',
+            'notes' => 'nullable|string|max:2000',
+        ]);
+
+        return ['phone' => (string) ($isi['phone'] ?? '')] + $isi;
+    }
+
     public function storeVolunteer(Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:30',
-            'division' => 'required|string|max:100',
-            'monthly_due' => 'nullable|numeric|min:0',
-            'notes' => 'nullable|string',
-        ]);
+        $anak = CashVolunteer::create($this->isiAnak($request) + ['monthly_due' => 4 * CashPeriod::PER_MINGGU, 'is_active' => true]);
+        ActivityLog::catat('TAMBAH ANAK KAS', "menambahkan {$anak->name} ke daftar uang kas");
 
-        $volunteer = CashVolunteer::create([
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'division' => $request->division,
-            'monthly_due' => $request->monthly_due ?: 20000,
-            'notes' => $request->notes,
-            'is_active' => true,
-        ]);
-
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => auth()->user()->name,
-                'role' => auth()->user()->role,
-                'action' => 'TAMBAH ANAK KAS',
-                'description' => auth()->user()->name . " menambahkan data anak kas baru: {$volunteer->name} ({$volunteer->division})",
-            ]);
-        }
-
-        return back()->with('success', "Anak/Remaja {$volunteer->name} berhasil ditambahkan ke daftar kas.");
+        return back()->with('success', "{$anak->name} sudah masuk daftar uang kas.");
     }
 
-    /**
-     * Update Data Anak / Remaja Kas
-     */
     public function updateVolunteer(Request $request, $id)
     {
-        $volunteer = CashVolunteer::findOrFail($id);
+        $anak = CashVolunteer::findOrFail($id);
+        $anak->update($this->isiAnak($request));
+        if ($anak->wasChanged('is_active')) ActivityLog::catat('UBAH ANAK KAS', ($anak->is_active ? 'mengaktifkan lagi' : 'menonaktifkan') . " {$anak->name} di daftar uang kas");
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:30',
-            'division' => 'required|string|max:100',
-            'is_active' => 'required|boolean',
-            'notes' => 'nullable|string',
-        ]);
-
-        $volunteer->update([
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'division' => $request->division,
-            'is_active' => $request->is_active,
-            'notes' => $request->notes,
-        ]);
-
-        return back()->with('success', "Data {$volunteer->name} berhasil diperbarui.");
+        return back()->with('success', "Data {$anak->name} sudah diubah.");
     }
 
-    /**
-     * Hapus Data Anak dari Sistem Kas
-     */
+    /** Yang pernah bayar tidak bisa dihapus, karena saldo kas ikut berkurang. */
     public function deleteVolunteer($id)
     {
-        $volunteer = CashVolunteer::findOrFail($id);
-        $name = $volunteer->name;
-
-        if (Schema::hasTable('cash_payments')) {
-            CashPayment::where('cash_volunteer_id', $volunteer->id)->delete();
+        $anak = CashVolunteer::findOrFail($id);
+        if ($anak->payments()->where('amount_paid', '>', 0)->exists()) {
+            return back()->with('error', "{$anak->name} pernah bayar uang kas. Kalau dihapus, saldonya ikut berkurang. Pilih Ubah, lalu jadikan tidak aktif.");
         }
+        $anak->delete();
+        ActivityLog::catat('HAPUS ANAK KAS', "menghapus {$anak->name} dari daftar uang kas");
 
-        $volunteer->delete();
-
-        return back()->with('success', "Data {$name} berhasil dihapus dari sistem kas.");
+        return back()->with('success', "{$anak->name} sudah dihapus dari daftar uang kas.");
     }
 
-    /**
-     * Sinkronisasi Otomatis dari Database Jemaat (Members) ke Daftar Kas Anak
-     */
+    /** Masukkan semua nama di data jemaat yang belum ada di daftar uang kas. */
     public function syncFromMembers()
     {
-        $members = Member::all();
-        $importedCount = 0;
-        $linkedCount = 0;
-
-        foreach ($members as $m) {
-            $division = $m->fire_cell ?: ($m->cell_name ?: ($m->school ?: 'Remaja DOT Teens'));
-            $phone = $m->phone_number ?: ($m->phone ?: '08123456789');
-
-            $existing = CashVolunteer::where('member_id', $m->id)
-                ->orWhere('name', $m->name)
-                ->first();
-
-            if (!$existing) {
-                CashVolunteer::create([
-                    'member_id' => $m->id,
-                    'name' => $m->name,
-                    'phone' => $phone,
-                    'division' => $division,
-                    'monthly_due' => 20000, // Default 4 minggu x 5.000
-                    'is_active' => true,
-                    'notes' => 'Sinkronisasi dari data jemaat/anak',
-                ]);
-                $importedCount++;
-            } else {
-                if (!$existing->member_id) {
-                    $existing->member_id = $m->id;
-                }
-                if (empty($existing->phone) || $existing->phone === '08123456789') {
-                    $existing->phone = $phone;
-                }
-                if ($existing->division === 'Pengerja / Volunteer' || empty($existing->division)) {
-                    $existing->division = $division;
-                }
-                $existing->save();
-                $linkedCount++;
+        $baru = 0;
+        foreach (Member::all() as $m) {
+            $nomor = $m->phone_number === '-' ? '' : (string) $m->phone_number;
+            $kelompok = $m->fire_cell ?: ($m->school ?: 'Remaja DOT');
+            // Nama yang sama hanya disambungkan kalau belum milik jemaat lain
+            $anak = CashVolunteer::firstWhere('member_id', $m->id) ?? CashVolunteer::whereNull('member_id')->firstWhere('name', $m->name);
+            if (! $anak) {
+                CashVolunteer::create(['member_id' => $m->id, 'name' => $m->name, 'phone' => mb_substr($nomor, 0, 30), 'division' => mb_substr($kelompok, 0, 100), 'monthly_due' => 4 * CashPeriod::PER_MINGGU, 'is_active' => true]);
+                $baru++;
+                continue;
             }
+            $anak->member_id = $m->id;
+            if (! $anak->punya_nomor) $anak->phone = mb_substr($nomor, 0, 30);
+            if (! $anak->division) $anak->division = mb_substr($kelompok, 0, 100);
+            $anak->save();
         }
+        ActivityLog::catat('SINKRONISASI KAS ANAK', "mengambil {$baru} nama dari data jemaat ke daftar uang kas");
 
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => auth()->user()->name,
-                'role' => auth()->user()->role,
-                'action' => 'SINKRONISASI KAS ANAK',
-                'description' => auth()->user()->name . " mensinkronkan {$importedCount} data anak dari database member ke sistem kas",
-            ]);
-        }
-
-        return back()->with('success', "Berhasil mensinkronkan {$importedCount} anak baru dari database jemaat ({$linkedCount} data diperbarui).");
+        return back()->with('success', $baru ? "{$baru} nama dari data jemaat sudah masuk." : 'Semua nama di data jemaat sudah ada di daftar ini.');
     }
 
-    /**
-     * Sinkronisasi Otomatis dari Tabel Pengurus (Users) ke Kas
-     */
-    public function syncFromUsers()
-    {
-        $users = User::where('status', 'approved')->get();
-        $importedCount = 0;
-
-        foreach ($users as $u) {
-            $exists = CashVolunteer::where('name', $u->name)->first();
-            if (!$exists) {
-                $divName = match($u->role) {
-                    'volunteer' => 'Volunteer / Usher',
-                    'bendahara' => 'Bendahara',
-                    'div_cell' => 'Divisi Cell',
-                    'div_acara' => 'Divisi Acara',
-                    'div_sosmed' => 'Divisi Media & Sosmed',
-                    'div_musik' => 'Divisi Musik',
-                    'div_prayer' => 'Divisi Prayer',
-                    'div_pastoral' => 'Divisi Pastoral',
-                    'super_admin' => 'Super Admin',
-                    default => 'Pengerja DOT'
-                };
-
-                CashVolunteer::create([
-                    'user_id' => $u->id,
-                    'name' => $u->name,
-                    'phone' => '08123456789',
-                    'division' => $divName,
-                    'monthly_due' => 20000,
-                    'is_active' => true,
-                    'notes' => 'Sinkronisasi dari akun pengurus website',
-                ]);
-                $importedCount++;
-            }
-        }
-
-        return back()->with('success', "Berhasil mensinkronkan {$importedCount} akun pengurus ke daftar kas.");
-    }
-
-    /**
-     * Tambah Periode Kas Baru (contoh: Kas November 2026 - 5 Minggu / Rp 25.000)
-     */
     public function storePeriod(Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:100',
-            'weeks_count' => 'nullable|integer|in:4,5',
-            'amount' => 'nullable|numeric|min:1000',
+        $isi = $request->validate([
+            'name' => 'required|string|max:100|unique:cash_periods,name',
+            'weeks_count' => 'required|integer|in:4,5',
             'due_date' => 'nullable|date',
-            'description' => 'nullable|string',
-        ]);
+        ], ['name.unique' => 'Bulan itu sudah dibuka.']);
+        $p = CashPeriod::create($isi + ['amount' => $isi['weeks_count'] * CashPeriod::PER_MINGGU, 'is_active' => true]);
+        ActivityLog::catat('BUAT PERIODE KAS', "membuka {$p->name} ({$p->weeks_count} minggu, " . Uang::rp($p->amount) . ')');
 
-        $weeksCount = (int) ($request->weeks_count ?: 4);
-        $amount = $request->filled('amount') ? (int) $request->amount : ($weeksCount == 5 ? 25000 : 20000);
-        $desc = $request->description ?: "{$weeksCount} Minggu x Rp 5.000/minggu";
-
-        $period = CashPeriod::create([
-            'name' => $request->name,
-            'weeks_count' => $weeksCount,
-            'amount' => $amount,
-            'due_date' => $request->due_date,
-            'description' => $desc,
-            'is_active' => true,
-        ]);
-
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => auth()->user()->name,
-                'role' => auth()->user()->role,
-                'action' => 'BUAT PERIODE KAS',
-                'description' => auth()->user()->name . " membuka periode kas baru: {$period->name} ({$period->weeks_count} Minggu — Rp " . number_format($period->amount, 0, ',', '.') . ")",
-            ]);
-        }
-
-        return back()->with('success', "Periode {$period->name} ({$period->weeks_count} Minggu — Rp " . number_format($period->amount, 0, ',', '.') . ") berhasil dibuat.");
+        return back()->with('success', "{$p->name} sudah dibuka. Setiap anak ditagih " . Uang::rp($p->amount) . '.');
     }
 
-    /**
-     * Simpan Pengaturan Kas (Info Rekening Bank & Nominal Kas Mingguan)
-     */
+    /** Untuk bulan yang salah dibuat. Kalau sudah ada yang bayar, tidak bisa dihapus. */
+    public function deletePeriod($id)
+    {
+        $p = CashPeriod::findOrFail($id);
+        if ($p->payments()->where('amount_paid', '>', 0)->exists()) return back()->with('error', "Sudah ada yang bayar {$p->name}, jadi tidak bisa dihapus.");
+        $p->delete();
+        ActivityLog::catat('HAPUS PERIODE KAS', "menghapus {$p->name}");
+
+        return back()->with('success', "{$p->name} sudah dihapus.");
+    }
+
     public function updateSettings(Request $request)
     {
-        $request->validate([
-            'bank_info' => 'required|string|max:255',
-            'default_nominal' => 'nullable|numeric|min:1000',
-        ]);
+        $baru = $request->validate(['bank_info' => 'required|string|max:255'])['bank_info'];
+        $lama = CashSetting::rekening();
+        CashSetting::set('bank_info', $baru);
+        if ($baru !== $lama) ActivityLog::catat('UBAH REKENING KAS', "mengganti rekening kas dari \"{$lama}\" menjadi \"{$baru}\"");
 
-        CashSetting::set('bank_info', $request->bank_info);
-        if ($request->filled('default_nominal')) {
-            CashSetting::set('default_nominal', $request->default_nominal);
-        }
-
-        return back()->with('success', 'Pengaturan kas berhasil disimpan.');
+        return back()->with('success', 'Rekening kas sudah disimpan.');
     }
 
-    /**
-     * Export Rekap Iuran Kas Anak ke CSV
-     */
+    /** Rekap uang kas per anak untuk Excel. */
     public function exportCsv()
     {
-        $fileName = 'Rekap_Kas_Anak_DOT_' . date('Y_m_d') . '.csv';
+        self::ensureTablesExist();
+        $periode = $this->periodeAktif();
+        $anak = CashVolunteer::with('payments')->where('is_active', true)->orderBy('name')->get();
 
-        $volunteers = CashVolunteer::with(['payments', 'member'])->where('is_active', true)->orderBy('name', 'asc')->get();
-        $periods = CashPeriod::where('is_active', true)->orderBy('id', 'asc')->get();
+        return Csv::unduh('Rekap_Kas_Anak_DOT_' . date('Y_m_d') . '.csv', [
+            ['No', 'Nama', 'Kelompok', 'WhatsApp', 'Status', 'Belum dibayar (Rp)', ...$periode->map(fn ($p) => "{$p->name} (dari " . Uang::rp($p->amount) . ')')],
+            ...$anak->map(function ($v, $i) use ($periode) {
+                $sisa = $v->getTotalTunggakan($periode);
+                $status = $sisa === 0 ? 'Lunas' : ($v->payments->where('amount_paid', '>', 0)->isNotEmpty() ? 'Sebagian' : 'Belum bayar');
 
-        $headers = [
-            "Content-type"        => "text/csv; charset=UTF-8",
-            "Content-Disposition" => "attachment; filename=$fileName",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
-        ];
-
-        $callback = function () use ($volunteers, $periods) {
-            $file = fopen('php://output', 'w');
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            $headerCols = ['No', 'Nama Anak / Remaja', 'Cool / Divisi', 'No. WhatsApp', 'Status Kas', 'Total Sisa Tunggakan (Rp)'];
-            foreach ($periods as $p) {
-                $weeks = $p->weeks_count ?: 4;
-                $headerCols[] = "{$p->name} ({$weeks} Mgg - Rp " . number_format($p->amount, 0, ',', '.') . ")";
-            }
-            fputcsv($file, $headerCols);
-
-            $no = 1;
-            foreach ($volunteers as $v) {
-                $totalTunggakan = $v->getTotalTunggakan($periods);
-                $hasPaidSomething = $v->payments->where('amount_paid', '>', 0)->count() > 0;
-                $status = ($totalTunggakan == 0) ? 'LUNAS' : ($hasPaidSomething ? 'SEBAGIAN / CICIL' : 'MENUNGGAK');
-
-                $row = [
-                    $no++,
-                    $v->name,
-                    $v->division,
-                    $v->phone,
-                    $status,
-                    $totalTunggakan,
-                ];
-
-                foreach ($periods as $p) {
-                    $detail = $v->getPeriodDetail($p);
-                    if ($detail->status === 'lunas') {
-                        $row[] = "Lunas ({$detail->weeks_count}/{$detail->weeks_count} Mgg - Rp " . number_format($detail->amount_paid, 0, ',', '.') . ")";
-                    } elseif ($detail->status === 'sebagian') {
-                        $row[] = "Cicil ({$detail->weeks_paid}/{$detail->weeks_count} Mgg - Bayar Rp " . number_format($detail->amount_paid, 0, ',', '.') . ", Sisa Rp " . number_format($detail->remaining, 0, ',', '.') . ")";
-                    } else {
-                        $row[] = "Belum Bayar (Tunggakan Rp " . number_format($detail->target_amount, 0, ',', '.') . ")";
-                    }
-                }
-
-                fputcsv($file, $row);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+                return [$i + 1, $v->name, $v->division, $v->punya_nomor ? $v->phone : '', $status, $sisa, ...$periode->map(fn ($p) => $v->getPeriodDetail($p)->amount_paid)];
+            }),
+        ]);
     }
 
-    /**
-     * Export Buku Kas Arus Kas (Cash Flow Ledger) Lengkap ke CSV / Excel
-     */
-    public function exportCashflowCsv(Request $request)
+    /** Seluruh buku kas untuk Excel. */
+    public function exportCashflowCsv()
     {
-        $fileName = 'Laporan_Cashflow_DOT_Teens_' . date('Y_m_d_His') . '.csv';
+        self::ensureTablesExist();
+        $buku = $this->buku();
+        $masuk = $buku->where('masuk', true)->sum('jumlah');
+        $keluar = $buku->where('masuk', false)->sum('jumlah');
 
-        $headers = [
-            "Content-type"        => "text/csv; charset=UTF-8",
-            "Content-Disposition" => "attachment; filename=$fileName",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
-        ];
-
-        $callback = function () {
-            $file = fopen('php://output', 'w');
-            // Menambahkan UTF-8 BOM agar rapi saat dibuka di Microsoft Excel
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            // Judul Dokumen
-            fputcsv($file, ['LAPORAN ARUS KAS (CASH FLOW) BENDAHARA - DOT TEENS']);
-            fputcsv($file, ['Tanggal Unduh:', date('d F Y H:i:s')]);
-            fputcsv($file, []);
-
-            // Header Kolom Tabel
-            fputcsv($file, [
-                'No',
-                'Tanggal',
-                'Tipe Arus Kas',
-                'Kategori',
-                'Keperluan / Judul Transaksi',
-                'Sumber Dana / Donatur / Anak',
-                'Pemasukan (Rp)',
-                'Pengeluaran (Rp)',
-                'Saldo Berjalan (Rp)',
-                'Metode Bayar',
-                'Dicatat Oleh',
-                'Catatan / Keterangan',
-            ]);
-
-            // Kumpulkan semua transaksi
-            $ledger = collect();
-
-            // Kas Anak & Remaja
-            $payments = CashPayment::with(['volunteer', 'period'])->get();
-            foreach ($payments as $p) {
-                $ledger->push((object)[
-                    'date' => $p->paid_at->format('Y-m-d'),
-                    'type' => 'PEMASUKAN',
-                    'category' => 'Kas Anak & Remaja',
-                    'title' => "Uang Kas " . ($p->period->name ?? 'Kas') . " - " . ($p->volunteer->name ?? 'Anak'),
-                    'person' => $p->volunteer->name ?? 'Anak',
-                    'inflow' => (int) $p->amount_paid,
-                    'expense' => 0,
-                    'method' => strtoupper($p->payment_method),
-                    'recorded_by' => $p->recorded_by ?? 'Bendahara',
-                    'notes' => $p->notes ?? '',
-                    'created_at' => $p->created_at,
-                ]);
-            }
-
-            // Pemasukan Khusus (Danus, Janji Iman, Donatur, Lainnya)
-            $inflows = CashInflow::all();
-            foreach ($inflows as $inf) {
-                $ledger->push((object)[
-                    'date' => $inf->received_date->format('Y-m-d'),
-                    'type' => 'PEMASUKAN',
-                    'category' => $inf->category_info['label'] ?? 'Pemasukan',
-                    'title' => $inf->title,
-                    'person' => $inf->payer_name ?: 'Donatur / Pembeli',
-                    'inflow' => (int) $inf->amount,
-                    'expense' => 0,
-                    'method' => strtoupper($inf->payment_method),
-                    'recorded_by' => $inf->recorded_by ?? 'Bendahara',
-                    'notes' => $inf->notes ?? '',
-                    'created_at' => $inf->created_at,
-                ]);
-            }
-
-            // Pengeluaran (Expenses)
-            $expenses = CashExpense::all();
-            foreach ($expenses as $exp) {
-                $ledger->push((object)[
-                    'date' => $exp->expense_date->format('Y-m-d'),
-                    'type' => 'PENGELUARAN',
-                    'category' => $exp->category_info['label'] ?? $exp->category,
-                    'title' => $exp->title,
-                    'person' => $exp->category ?: 'Operasional',
-                    'inflow' => 0,
-                    'expense' => (int) $exp->amount,
-                    'method' => 'CASH',
-                    'recorded_by' => $exp->recorded_by ?? 'Bendahara',
-                    'notes' => $exp->notes ?? '',
-                    'created_at' => $exp->created_at,
-                ]);
-            }
-
-            // Sort tertua ke terbaru untuk hitung saldo berjalan
-            $sorted = $ledger->sortBy([
-                ['date', 'asc'],
-                ['created_at', 'asc'],
-            ])->values();
-
-            $running = 0;
-            $totalIn = 0;
-            $totalOut = 0;
-            $no = 1;
-
-            foreach ($sorted as $item) {
-                $running += ($item->inflow - $item->expense);
-                $totalIn += $item->inflow;
-                $totalOut += $item->expense;
-
-                fputcsv($file, [
-                    $no++,
-                    $item->date,
-                    $item->type,
-                    $item->category,
-                    $item->title,
-                    $item->person,
-                    $item->inflow > 0 ? $item->inflow : '',
-                    $item->expense > 0 ? $item->expense : '',
-                    $running,
-                    $item->method,
-                    $item->recorded_by,
-                    $item->notes,
-                ]);
-            }
-
-            // Baris Total Akumulasi
-            fputcsv($file, []);
-            fputcsv($file, [
-                '',
-                'TOTAL AKUMULASI',
-                '',
-                '',
-                '',
-                '',
-                $totalIn,
-                $totalOut,
-                $totalIn - $totalOut,
-                '',
-                '',
-                '',
-            ]);
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return Csv::unduh('Buku_Kas_DOT_Teens_' . date('Y_m_d_His') . '.csv', [
+            ['BUKU KAS DOT TEENS'],
+            ['Diunduh', now()->format('d/m/Y H:i')],
+            [],
+            ['No', 'Tanggal', 'Masuk atau keluar', 'Kategori', 'Keterangan', 'Dari', 'Masuk (Rp)', 'Keluar (Rp)', 'Saldo (Rp)', 'Cara bayar', 'Dicatat oleh', 'Catatan'],
+            ...$buku->map(fn ($b, $i) => [
+                $i + 1, $b->tanggal, $b->masuk ? 'Masuk' : 'Keluar', $b->kategori, $b->judul, $b->orang,
+                $b->masuk ? $b->jumlah : '', $b->masuk ? '' : $b->jumlah, $b->saldo, strtoupper($b->metode), $b->oleh, $b->catatan,
+            ]),
+            [],
+            ['', '', '', '', 'TOTAL', '', $masuk, $keluar, $masuk - $keluar],
+        ]);
     }
 }

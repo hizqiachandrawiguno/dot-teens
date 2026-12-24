@@ -229,36 +229,14 @@ class EventRegistrationController extends Controller
             return redirect(auth()->user()->role === 'volunteer' ? '/admin/tamu' : '/admin/dashboard')->with('error', 'Belum ada data event di sistem.');
         }
 
-        $totalRegistered = EventRegistration::where('event_id', $selectedEvent->id)->count();
-        $totalAttended = EventRegistration::where('event_id', $selectedEvent->id)->where('status', 'attended')->count();
-        $totalPending = $totalRegistered - $totalAttended;
+        $peserta = EventRegistration::where('event_id', $selectedEvent->id)->orderBy('name')->get();
 
-        $recentAttended = EventRegistration::where('event_id', $selectedEvent->id)
-            ->where('status', 'attended')
-            ->orderBy('attended_at', 'desc')
-            ->take(10)
-            ->get();
-
-        $participants = EventRegistration::where('event_id', $selectedEvent->id)
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-        $categories = EventRegistration::where('event_id', $selectedEvent->id)
-            ->whereNotNull('category')
-            ->distinct()
-            ->pluck('category')
-            ->values();
-
-        return view('admin.events.scan', compact(
-            'events',
-            'selectedEvent',
-            'totalRegistered',
-            'totalAttended',
-            'totalPending',
-            'recentAttended',
-            'participants',
-            'categories'
-        ));
+        return view('admin.events.scan', [
+            'events' => $events,
+            'event' => $selectedEvent,
+            'peserta' => $peserta,
+            'hadir' => $peserta->where('status', 'attended')->sortByDesc('attended_at'),
+        ]);
     }
 
     /**
@@ -267,107 +245,36 @@ class EventRegistrationController extends Controller
     public function processScan(Request $request)
     {
         $this->ensureTableExists();
+        $isi = $request->validate(['ticket_code' => 'required|string|max:500', 'event_id' => 'nullable|integer']);
 
-        $request->validate([
-            'ticket_code' => 'required|string',
-            'event_id' => 'nullable|exists:events,id',
-            'device_time' => 'nullable|string',
+        // QR lama berisi alamat tiket lengkap, yang baru hanya kodenya
+        $kode = trim($isi['ticket_code']);
+        if (preg_match('/ticket\/([A-Za-z0-9\-]+)/', $kode, $cocok)) $kode = $cocok[1];
+        $kode = strtoupper($kode);
+
+        $peserta = EventRegistration::with('event')->where('ticket_code', $kode)->first();
+        if (! $peserta) {
+            return response()->json(['success' => false, 'status' => 'not_found', 'message' => 'Tiket ini tidak terdaftar. Coba cari namanya di bawah.'], 404);
+        }
+        if (! empty($isi['event_id']) && $peserta->event_id !== (int) $isi['event_id']) {
+            return response()->json(['success' => false, 'status' => 'wrong_event', 'message' => "Tiket {$peserta->name} untuk acara lain: " . ($peserta->event?->title ?? '-') . '.'], 404);
+        }
+
+        // Disaring di database, supaya dua panitia yang memindai bersamaan tidak sama-sama berhasil
+        $baru = EventRegistration::whereKey($peserta->id)->where('status', '!=', 'attended')->update([
+            'status' => 'attended', 'attended_at' => now(), 'scanned_by' => $request->user()->name,
         ]);
-
-        $code = trim($request->ticket_code);
-
-        // Jika QR Code berisi URL lengkap (cth: https://domain.com/event/ticket/DRN-XXXXX)
-        if (preg_match('/ticket\/([A-Za-z0-9\-]+)/', $code, $matches)) {
-            $code = $matches[1];
-        }
-
-        $query = EventRegistration::with('event')->where('ticket_code', $code);
-        if ($request->event_id) {
-            $query->where('event_id', $request->event_id);
-        }
-
-        $registration = $query->first();
-
-        if (!$registration) {
-            return response()->json([
-                'success' => false,
-                'status' => 'not_found',
-                'message' => "Tiket [{$code}] tidak ditemukan dalam database atau bukan untuk event ini!",
-            ], 404);
-        }
-
-        // Cek jika sudah pernah hadir
-        if ($registration->status === 'attended') {
-            $attendedTime = $registration->attended_at 
-                ? $registration->attended_at->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB' 
-                : 'Sebelumnya';
-            $scannedBy = $registration->scanned_by ?? 'Panitia';
-
-            return response()->json([
-                'success' => false,
-                'status' => 'already_attended',
-                'message' => "⚠️ Peserta INI SUDAH CHECK-IN pada pukul {$attendedTime} (oleh: {$scannedBy})!",
-                'participant' => [
-                    'name' => $registration->name,
-                    'ticket_code' => $registration->ticket_code,
-                    'category' => $registration->category,
-                    'origin' => $registration->origin,
-                    'attended_at' => $attendedTime,
-                ]
-            ]);
-        }
-
-        // Berhasil check in pertama kali - Gunakan waktu real-time perangkat (device time) jika dikirimkan, atau fallback Asia/Jakarta
-        $attendedAt = now('Asia/Jakarta');
-        if ($request->filled('device_time')) {
-            try {
-                $attendedAt = \Carbon\Carbon::parse($request->device_time)->timezone('Asia/Jakarta');
-            } catch (\Exception $e) {
-                $attendedAt = now('Asia/Jakarta');
-            }
-        }
-
-        $scannedBy = auth()->check() ? auth()->user()->name : 'Panitia Scanner';
-        $registration->update([
-            'status' => 'attended',
-            'attended_at' => $attendedAt,
-            'scanned_by' => $scannedBy,
-        ]);
-
-        // Rekam ke CCTV log jika ada
-        if (Schema::hasTable('activity_logs')) {
-            ActivityLog::create([
-                'user_name' => $scannedBy,
-                'role' => auth()->check() ? auth()->user()->role : 'usher',
-                'action' => 'SCAN KEHADIRAN',
-                'description' => "Check-in kehadiran peserta: {$registration->name} ({$registration->ticket_code}) - {$registration->event->title}",
-            ]);
-        }
-
-        // Hitung ulang statistik
-        $totalRegistered = EventRegistration::where('event_id', $registration->event_id)->count();
-        $totalAttended = EventRegistration::where('event_id', $registration->event_id)->where('status', 'attended')->count();
-
-        $eventTitle = $registration->event ? $registration->event->title : 'Acara DOT Teens';
+        $peserta->refresh();
+        if ($baru) ActivityLog::catat('SCAN KEHADIRAN', "mencatat {$peserta->name} ({$peserta->ticket_code}) hadir di " . ($peserta->event?->title ?? '-'));
 
         return response()->json([
-            'success' => true,
-            'status' => 'success',
-            'message' => "✅ Check-in Berhasil! Selamat datang di {$eventTitle}, {$registration->name}!",
+            'success' => (bool) $baru,
+            'status' => $baru ? 'success' : 'already_attended',
+            'message' => $baru ? 'Selamat datang!' : 'Sudah masuk' . ($peserta->attended_at ? ' jam ' . $peserta->attended_at->format('H.i') : '') . ', dicatat ' . ($peserta->scanned_by ?? 'panitia') . '.',
             'participant' => [
-                'id' => $registration->id,
-                'name' => $registration->name,
-                'ticket_code' => $registration->ticket_code,
-                'phone' => $registration->phone,
-                'category' => $registration->category,
-                'origin' => $registration->origin,
-                'attended_at' => $registration->attended_at ? $registration->attended_at->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB' : $attendedAt->format('H:i:s') . ' WIB',
+                'id' => $peserta->id, 'name' => $peserta->name, 'ticket_code' => $peserta->ticket_code,
+                'category' => $peserta->category, 'origin' => $peserta->origin, 'attended_at' => $peserta->attended_at?->format('H.i'),
             ],
-            'stats' => [
-                'total_registered' => $totalRegistered,
-                'total_attended' => $totalAttended,
-                'total_pending' => $totalRegistered - $totalAttended,
-            ]
         ]);
     }
 

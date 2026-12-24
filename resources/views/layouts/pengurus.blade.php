@@ -28,6 +28,7 @@
         .meja [aria-current] { color: var(--merah); text-decoration-thickness: 3px; }
         .meja .pesan { margin: 0 0 26px; }
         .meja form { margin: 0; }
+        dialog h2.judul { margin-bottom: 18px; }
         .atas { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
         .kertas { background: #FFFBF0; padding: 26px 32px 14px; margin: 30px 0 40px; clip-path: polygon(0 .8%, 34% 0, 67% .9%, 100% .2%, 99.6% 48%, 100% 99.2%, 58% 100%, 24% 99.2%, .3% 100%); }
         .kertas h2 { margin-top: 0; }

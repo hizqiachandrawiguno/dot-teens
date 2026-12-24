@@ -13,7 +13,7 @@
     <a class="tombol" href="{{ route('admin.events.scan', $event->id) }}">Scan tiket</a>
     <button type="button" class="tautan" data-buka="kotakHadir">Catat yang datang tanpa tiket</button>
     <a class="tautan" href="{{ route('admin.events.export', $event->id) }}">Unduh untuk Excel</a>
-    <a class="tautan" href="{{ route('admin.events.export_pdf', $event->id) }}" target="_blank">Unduh PDF</a>
+    <a class="tautan" href="{{ route('admin.events.export_pdf', ['event_id' => $event->id, 'scope' => request('status') ?: 'all', 'category' => request('category'), 'search' => request('search')]) }}" target="_blank">{{ request()->anyFilled(['search', 'status', 'category']) ? 'Unduh PDF hasil pencarian' : 'Unduh PDF' }}</a>
     @if ($kelola || $peranku === 'div_pastoral')
         <form action="{{ route('admin.events.participants.sync_pastoral', $event->id) }}" method="POST" data-yakin="Masukkan {{ $totalAttended }} peserta yang hadir ke data jemaat dan absen {{ \Carbon\Carbon::parse($event->event_date)->locale('id')->translatedFormat('j F Y') }}?">@csrf<button class="tautan">Masukkan ke absen jemaat</button></form>
     @endif

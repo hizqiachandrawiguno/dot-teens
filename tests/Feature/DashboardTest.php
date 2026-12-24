@@ -49,6 +49,8 @@ class DashboardTest extends TestCase
             '/admin/events' => ['div_acara'],
             '/admin/kas' => ['bendahara'],
             '/admin/kas/export-csv' => ['bendahara'],
+            '/admin/kas/anak' => ['bendahara'],
+            '/admin/kas/atur' => ['bendahara'],
             '/admin/aktivitas' => [],
             '/admin/tamu' => ['volunteer', 'div_pastoral', 'div_cell'],
         ];

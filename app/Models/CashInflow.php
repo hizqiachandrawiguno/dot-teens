@@ -27,70 +27,16 @@ class CashInflow extends Model
         'received_date' => 'date',
     ];
 
-    /**
-     * Konfigurasi label, warna, dan ikon berdasarkan kategori
-     */
-    public function getCategoryInfoAttribute(): array
-    {
-        return match ($this->category) {
-            'dana_usaha' => [
-                'label' => 'Dana Usaha',
-                'bg' => 'rgba(255, 255, 255, 0.05)',
-                'border' => 'rgba(255, 255, 255, 0.1)',
-                'color' => '#CBD5E1',
-                'icon' => 'fa-store',
-            ],
-            'janji_iman' => [
-                'label' => 'Janji Iman',
-                'bg' => 'rgba(255, 255, 255, 0.05)',
-                'border' => 'rgba(255, 255, 255, 0.1)',
-                'color' => '#CBD5E1',
-                'icon' => 'fa-hand-holding-heart',
-            ],
-            'donatur' => [
-                'label' => 'Dana Donatur',
-                'bg' => 'rgba(255, 255, 255, 0.05)',
-                'border' => 'rgba(255, 255, 255, 0.1)',
-                'color' => '#CBD5E1',
-                'icon' => 'fa-circle-dollar-to-slot',
-            ],
-            default => [
-                'label' => 'Pemasukan Lainnya',
-                'bg' => 'rgba(255, 255, 255, 0.05)',
-                'border' => 'rgba(255, 255, 255, 0.1)',
-                'color' => '#CBD5E1',
-                'icon' => 'fa-coins',
-            ],
-        };
-    }
+    public const KATEGORI = [
+        'dana_usaha' => 'Dana usaha',
+        'janji_iman' => 'Janji iman',
+        'donatur' => 'Donatur',
+        'lain_lain' => 'Lainnya',
+    ];
 
-    /**
-     * Label metode pembayaran
-     */
-    public function getPaymentMethodBadgeAttribute(): array
+    public function getKategoriAttribute(): string
     {
-        return match ($this->payment_method) {
-            'transfer' => [
-                'label' => 'Transfer Bank',
-                'class' => 'badge-transfer',
-                'icon' => 'fa-building-columns',
-            ],
-            'cash' => [
-                'label' => 'Tunai / Cash',
-                'class' => 'badge-cash',
-                'icon' => 'fa-money-bill-wave',
-            ],
-            'qris' => [
-                'label' => 'QRIS',
-                'class' => 'badge-qris',
-                'icon' => 'fa-qrcode',
-            ],
-            default => [
-                'label' => strtoupper($this->payment_method ?? 'CASH'),
-                'class' => 'badge-secondary',
-                'icon' => 'fa-receipt',
-            ],
-        };
+        return self::KATEGORI[$this->category] ?? 'Lainnya';
     }
 
     /**

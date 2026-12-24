@@ -57,8 +57,7 @@ class ScannerAndPdfTest extends TestCase
         // 1. Test Scanner Page loads successfully with status 200
         $response = $this->actingAs($user)->get("/admin/events/scan/{$event->id}");
         $response->assertStatus(200);
-        $response->assertSee('Daftar Anak-anak & Peserta Terdaftar', false);
-        $response->assertSee('Download Laporan PDF');
+        $response->assertSee('Buka kamera')->assertSee('Sarah Jessica')->assertSee('js/html5-qrcode.min.js')->assertDontSee('cdn');
 
         // 2. Test Scanner Alias /scanner/{event_id?}
         $aliasResponse = $this->actingAs($user)->get("/scanner/{$event->id}");
