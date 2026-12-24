@@ -37,7 +37,7 @@
         </form>
 
         <p class="kaki-lembar">Lupa password? Minta Super Admin DOT untuk mengatur ulang.</p>
-        <p class="kaki-lembar" style="margin-top: 8px">Pengurus baru? <a href="/register"><strong>Daftar akun</strong></a></p>
+        <p class="kaki-lembar" style="margin-top: 4px">Pengurus baru? <a href="/register"><strong>Daftar akun</strong></a></p>
     </div>
 </div>
 @endsection

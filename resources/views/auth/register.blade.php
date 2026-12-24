@@ -5,9 +5,8 @@
 <div class="w akun">
     <div>
         <h1 class="judul merah">Ikut<br> melayani</h1>
-        <p class="tulis">daftar akun buat pengurus dan volunteer</p>
-        <p style="max-width: 440px">Setelah daftar, akunmu dicek dulu oleh Super Admin. Kamu bisa masuk begitu disetujui.</p>
-        <p style="max-width: 440px">Cuma mau gabung DOT? Nggak perlu akun, <a href="/#join"><strong>isi formulir ini</strong></a> saja.</p>
+        <p class="tulis">khusus pengurus dan volunteer</p>
+        <img class="merpati" src="{{ asset('images/cetak/merpati.webp') }}" alt="" width="420" height="369">
     </div>
 
     <div class="lembar">
@@ -57,7 +56,9 @@
             </div>
             <button type="submit" class="tombol">Daftar</button>
         </form>
-        <p class="kaki-lembar">Sudah punya akun? <a href="/login"><strong>Masuk</strong></a></p>
+        <p class="kaki-lembar">Akunmu dicek dulu oleh Super Admin. Kamu bisa masuk begitu disetujui.</p>
+        <p class="kaki-lembar" style="margin-top: 4px">Cuma mau gabung DOT? Nggak perlu akun, <a href="/#join"><strong>isi formulir ini</strong></a>.</p>
+        <p class="kaki-lembar" style="margin-top: 4px">Sudah punya akun? <a href="/login"><strong>Masuk</strong></a></p>
     </div>
 </div>
 @endsection
