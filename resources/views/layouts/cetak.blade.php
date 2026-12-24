@@ -133,7 +133,7 @@
         .join-consent .form-check { display: flex; gap: 14px; align-items: flex-start; }
         .join-consent .form-check-input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--merah); }
         .join-consent p { margin: 0 0 14px; }
-        .kaki { background: var(--tinta); color: var(--kertas); }
+        .kaki { background: var(--tinta); color: var(--kertas); box-shadow: 0 300px 0 var(--tinta); }
         .kaki a:hover { color: #fff; }
         .kaki .w { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 60px; padding-top: 64px; padding-bottom: 60px; }
         .kaki .w > div { flex: 1 1 200px; display: flex; flex-direction: column; align-items: flex-start; }

@@ -57,14 +57,16 @@
         .poster .tombol { margin-top: 18px; }
 
         /* Doa pagi */
-        #devotion { background: var(--tinta); color: var(--kertas); display: grid; grid-template-columns: 1fr 1fr; }
-        #devotion > img { width: 100%; height: 100%; min-height: 330px; object-fit: cover; display: block; }
+        #devotion { background: var(--tinta); color: var(--kertas); display: grid; grid-template-columns: 5fr 5fr 6fr; align-items: center; }
+        /* Tinggi foto mengikuti teks di sampingnya */
+        #devotion > img { width: 100%; height: 0; min-height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
         #devotion a:not(.tombol):hover, #devotion .tautan:hover { color: #fff; }
         #devotion .tombol:hover { background: var(--putih); color: var(--tinta); }
-        .pagi { padding: 90px 60px 100px 80px; max-width: 640px; }
-        .pagi .judul { font-size: min(20vw, 128px); }
-        .pagi blockquote { margin: 50px 0 0; }
-        .pagi blockquote .tulis { font-size: 36px; }
+        .pagi { padding: 56px 0 56px 56px; max-width: 460px; }
+        .pagi .judul { font-size: 84px; }
+        .ayat { padding: 56px; max-width: 620px; }
+        .ayat blockquote { margin: 0; }
+        .ayat .tulis { font-size: 31px; }
 
         /* Foto */
         #gallery { padding-top: 100px; padding-bottom: 90px; }
@@ -87,6 +89,10 @@
         @media (max-width: 1279px) { .panggung { margin-top: 0; } }
         @media (max-width: 1080px) {
             #join .dua { gap: 50px; }
+            #devotion { grid-template-columns: 2fr 3fr; }
+            #devotion > img { grid-row: span 2; }
+            .pagi { padding: 48px 48px 0; }
+            .ayat { padding: 30px 48px 44px; }
             .panggung { grid-template-columns: 330px minmax(0, 1fr); margin-top: 0; }
         }
         @media (max-width: 820px) {
@@ -114,7 +120,11 @@
             .natal .judul { font-size: 21vw; }
             .natal .tulis { font-size: 36px; margin-top: 28px; }
             .mading { padding-top: 80px; padding-bottom: 50px; }
-            .pagi { padding: 70px 20px 84px; }
+            #devotion > img { height: 230px; min-height: 0; }
+            .pagi { padding: 34px 20px 0; }
+            .pagi .judul { font-size: 64px; }
+            .ayat { padding: 30px 20px 44px; }
+            .ayat .tulis { font-size: 28px; }
             .album .judul { font-size: 64px; margin: 30px 0; }
             .album-lain { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
         }
@@ -266,8 +276,10 @@
     <img src="{{ asset('images/cetak/berdoa.webp') }}" alt="Anak DOT berdoa" width="1100" height="898" loading="lazy">
     <div class="pagi">
         <h2 class="judul">04.30<br>pagi</h2>
-        <p style="margin: 28px 0 22px">Senin, Rabu, dan Jumat kami doa pagi bareng lewat Google Meet sebelum berangkat sekolah. Selesai 05.15.</p>
+        <p style="margin: 20px 0 18px">Senin, Rabu, dan Jumat kami doa pagi bareng lewat Google Meet sebelum berangkat sekolah. Selesai 05.15.</p>
         <a href="https://meet.google.com/zny-jonm-etv" target="_blank" rel="noopener" class="tombol">Buka Google Meet</a>
+    </div>
+    <div class="ayat">
         <blockquote>
             <p class="tulis">{{ $todayVerse['verse'] }}</p>
             <footer class="info" style="margin-top: 14px; font-size: 20px">{{ $todayVerse['ref'] }}, ayat hari ini</footer>
