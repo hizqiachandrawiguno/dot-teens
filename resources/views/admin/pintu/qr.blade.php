@@ -3,7 +3,7 @@
 @push('gaya')
     <style>
         .cetak { background: #fff; text-align: center; max-width: 620px; padding: 40px 30px; margin: 26px 0; }
-        .meja .cetak .judul { font-size: 78px; }
+        .meja .cetak .judul { font: 700 84px/.95 'Passion One', sans-serif; }
         .cetak .tulis { font-size: 36px; margin: 14px 0 6px; }
         .cetak svg { display: block; width: 100%; max-width: 430px; height: auto; margin: 0 auto; }
         .cetak ol { display: inline-block; text-align: left; font: 400 24px/1.45 'Contrail One', sans-serif; margin: 8px 0 0; padding-left: 28px; }
@@ -16,10 +16,10 @@
             .bilah, .sisi, .meja > :not(.cetak) { display: none !important; }
             #konten { margin: 0 !important; }
             .meja { padding: 0; max-width: none; }
-            .cetak { max-width: none; margin: 0; padding: 0; }
-            .meja .cetak .judul { font-size: 120px; }
-            .cetak svg { max-width: 145mm; }
-            .cetak ol { font-size: 30px; }
+            .cetak { max-width: none; margin: 0; padding: 0; break-inside: avoid; }
+            .meja .cetak .judul { font-size: 88px; }
+            .cetak svg { max-width: 130mm; }
+            .cetak ol { font-size: 26px; }
         }
     </style>
 @endpush

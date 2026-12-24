@@ -13,6 +13,7 @@
         .absen > .tulis { font-size: 32px; margin: 12px 0 22px; }
         .absen .besar { display: block; width: 100%; font-size: 27px; padding: 20px 24px 21px; margin-bottom: 14px; }
         .absen form { margin: 0; }
+        .absen form + .tautan { margin-top: 18px; }
         .absen .tombol.hitam { background: var(--tinta); }
     </style>
 @endpush

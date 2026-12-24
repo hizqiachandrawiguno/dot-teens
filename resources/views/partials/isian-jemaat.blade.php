@@ -11,7 +11,7 @@
     $tanya = fn ($n) => $hanya === null || in_array($n, $hanya, true);
     $lama = fn ($n) => old($n, $data[$n] ?? null);
     $bagian = collect(FormJemaat::LANGKAH)->map(fn ($isi) => array_values(array_filter($isi, $tanya)))->filter();
-    $judul = ['kenalan dulu', 'rumah dan sekolah', 'DOT dan orang tua'];
+    $judul = ['tentang kamu', 'rumah dan sekolah', 'DOT dan orang tua'];
     $salah = max(0, (int) $bagian->values()->search(fn ($isi) => $errors->hasAny($isi) || ($errors->has('saudara') && in_array('name', $isi, true))));
     $cells = collect(require resource_path('data/firecell.php'));
 @endphp

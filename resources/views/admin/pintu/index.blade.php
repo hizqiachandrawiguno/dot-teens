@@ -13,7 +13,7 @@
 <ul class="daftar" id="ketemu" hidden>
     @foreach ($orang as $m)
         <li hidden data-cari="{{ mb_strtolower("{$m->name} {$m->nickname}") }}">
-            <div><p class="info">{{ $m->name }}</p><p>{{ $m->nama_kelas }}</p></div>
+            <div><p class="info">{{ $m->name }}</p><p>{{ $m->grade ? $m->nama_kelas : 'Kelas belum diisi' }}</p></div>
             <form action="{{ route('admin.pintu.hadir', $m->id) }}" method="POST">@csrf<input type="hidden" name="hadir" value="1">
                 <button class="tombol {{ $hadir->has($m->id) ? 'sudah' : '' }}" @disabled($hadir->has($m->id)) aria-label="Catat hadir {{ $m->name }}">{{ $hadir->has($m->id) ? 'Sudah hadir' : 'Catat hadir' }}</button></form>
         </li>
@@ -26,7 +26,7 @@
 <ul class="daftar" id="datang">
     @forelse ($datang as $m)
         <li>
-            <div><p class="info">{{ $m->name }}</p><p>{{ $m->nama_kelas }}, jam {{ $hadir[$m->id]->created_at->format('H.i') }}@if ($m->attendances_count === 1). <strong class="merah">Baru pertama datang</strong>@endif</p></div>
+            <div><p class="info">{{ $m->name }}</p><p>{{ $m->grade ? $m->nama_kelas : 'Kelas belum diisi' }}, jam {{ $hadir[$m->id]->created_at->format('H.i') }}@if ($m->attendances_count === 1). <strong class="merah">Baru pertama datang</strong>@endif</p></div>
             <form action="{{ route('admin.pintu.hadir', $m->id) }}" method="POST" data-yakin="Batalkan kehadiran {{ $m->name }} hari ini?">@csrf<input type="hidden" name="hadir" value="0"><button class="tautan" aria-label="Batalkan kehadiran {{ $m->name }}">Batalkan</button></form>
         </li>
     @empty
