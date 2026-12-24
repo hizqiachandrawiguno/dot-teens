@@ -63,6 +63,7 @@
     <div class="baris aksi">
         <button type="button" class="tombol" onclick="print()">Simpan atau cetak</button>
         <a href="https://wa.me/?text={{ $waText }}" target="_blank" rel="noopener" class="tautan">Kirim ke WhatsApp</a>
+        @include('partials.simpan-kalender', ['kalender' => \App\Support\Kalender::acara($event)])
     </div>
 </div>
 @endsection

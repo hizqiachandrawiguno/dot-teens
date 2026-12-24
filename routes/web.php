@@ -9,6 +9,8 @@ use App\Http\Controllers\PublicController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\CashController;
+use App\Http\Controllers\VisitorController;
+use App\Support\Kalender;
 
 // ==========================================
 // RUTE HALAMAN DEPAN (PUBLIC)
@@ -47,6 +49,19 @@ Route::get('/twibbon', function () { return view('twibbon'); })->name('twibbon')
 Route::view('/privasi', 'privasi')->name('privacy');
 Route::view('/orang-tua', 'orang-tua')->name('parents');
 
+// "Pertama kali datang?" untuk tamu baru
+Route::get('/datang', [VisitorController::class, 'create'])->name('datang');
+Route::post('/datang', [VisitorController::class, 'store']);
+
+// Berkas "Simpan ke kalender"
+$kirimKalender = fn (array $k) => response(Kalender::ics($k), 200, [
+    'Content-Type' => 'text/calendar; charset=UTF-8',
+    'Content-Disposition' => 'inline; filename="dot-teens.ics"',
+    'X-Robots-Tag' => 'noindex',
+]);
+Route::get('/kalender/ibadah', fn () => $kirimKalender(Kalender::ibadah()))->name('kalender.ibadah');
+Route::get('/kalender/acara/{event}', fn (\App\Models\Event $event) => $kirimKalender(Kalender::acara($event)))->name('kalender.acara')->whereNumber('event');
+
 Route::get('/gallery', function () { 
     $galleries = \App\Models\Gallery::orderBy('created_at', 'desc')->get();
     return view('gallery', compact('galleries')); 
@@ -83,6 +98,7 @@ Route::get('/sitemap.xml', function () {
         ['/gallery', $fmt($gallery), 'weekly', '0.8'],
         ['/about', null, 'monthly', '0.7'],
         ['/twibbon', null, 'monthly', '0.5'],
+        ['/datang', null, 'monthly', '0.8'],
         ['/orang-tua', null, 'monthly', '0.6'],
         ['/privasi', null, 'yearly', '0.3'],
     ];
@@ -326,6 +342,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/gallery/delete/{id}', [AdminController::class, 'deleteGallery']);
     Route::post('/admin/twibbon/upload', [AdminController::class, 'uploadTwibbonFrame'])->name('admin.twibbon.upload');
     Route::post('/admin/twibbon/reset', [AdminController::class, 'resetTwibbonFrame'])->name('admin.twibbon.reset');
+
+    // Tamu baru dari halaman "Pertama kali datang?"
+    Route::get('/admin/tamu', [VisitorController::class, 'index'])->name('admin.tamu');
+    Route::post('/admin/tamu/{visitor}/datang', [VisitorController::class, 'toggle'])->name('admin.tamu.toggle')->whereNumber('visitor');
+    Route::delete('/admin/tamu/{visitor}', [VisitorController::class, 'destroy'])->name('admin.tamu.delete')->whereNumber('visitor');
 
     // Fitur Divisi Pastoral
     Route::get('/admin/pastoral', [AdminController::class, 'pastoralDashboard']);

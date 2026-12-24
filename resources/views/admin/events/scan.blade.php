@@ -345,6 +345,9 @@
                     <span class="badge bg-cyan text-white px-1.5 py-0.5 rounded text-uppercase d-none d-sm-inline-block" style="font-size: 9px; font-weight: 700;">WIB</span>
                 </div>
 
+                @if (in_array(auth()->user()->role, ['super_admin', 'volunteer', 'div_pastoral', 'div_cell']))
+                <a href="{{ route('admin.tamu') }}" class="btn btn-sm btn-outline-info rounded-pill px-2.5 px-sm-3 fw-semibold">Tamu</a>
+                @endif
                 <a href="#sectionDaftarPeserta" class="btn btn-sm btn-cyan rounded-pill px-2.5 px-sm-3 fw-semibold shadow-sm">
                     <i class="fa-solid fa-users me-1"></i> <span class="d-none d-md-inline">List Anak / Peserta</span> (<span id="topParticipantCount">{{ $totalRegistered }}</span>)
                 </a>

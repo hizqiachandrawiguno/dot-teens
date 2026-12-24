@@ -225,7 +225,8 @@ class EventRegistrationController extends Controller
         }
 
         if (!$selectedEvent) {
-            return redirect('/admin/dashboard')->with('error', 'Belum ada data event di sistem.');
+            // Dashboard volunteer mengarah ke halaman ini lagi, jadi volunteer dikirim ke daftar tamu
+            return redirect(auth()->user()->role === 'volunteer' ? '/admin/tamu' : '/admin/dashboard')->with('error', 'Belum ada data event di sistem.');
         }
 
         $totalRegistered = EventRegistration::where('event_id', $selectedEvent->id)->count();
