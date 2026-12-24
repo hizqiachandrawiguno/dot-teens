@@ -12,6 +12,7 @@ Berhasil kalau: setiap anak yang hadir punya satu data yang lengkap, dan absen M
 - Kebanyakan anak membawa HP, jadi anak mengisi sendiri.
 - Alamat, nomor orang tua, dan minat pelayanan wajib diisi di tempat. Tidak ada yang ditunda ke rumah.
 - Data lama kemungkinan dihapus.
+- QR sama setiap minggu, karena akan dicetak.
 
 ## Cara yang dipertimbangkan
 1. **Satu QR di tempat ibadah, dipindai HP anak (dipilih).** Data dan absen jadi satu langkah. Kekurangannya: QR bisa difoto, dan sebagian anak tetap perlu dibantu.
@@ -48,15 +49,15 @@ Berhasil kalau: setiap anak yang hadir punya satu data yang lengkap, dan absen M
 
 ## Aturan absen
 - Absen dibuka hari Minggu jam 10.30 sampai 14.00 (ibadah jam 12.00).
-- QR berganti setiap Minggu. QR minggu lalu menampilkan "QR ini sudah tidak berlaku".
+- QR tetap sama setiap minggu, jadi cukup dicetak sekali. Kalau disalahgunakan, Super Admin bisa menekan "Ganti QR"; QR cetakan lama lalu menampilkan "QR ini sudah tidak berlaku".
 - Satu anak tercatat satu kali per tanggal. Menekan dua kali tetap menampilkan "Sudah hadir".
-- QR yang difoto dan dikirim ke teman saat jam ibadah masih bisa dipakai. Pencegahannya: usher melihat layar hijau di pintu. Lokasi GPS tidak dipakai, karena sering meleset di dalam gedung dan meminta izin tambahan dari anak.
+- QR yang difoto bisa dipakai dari rumah, tetapi hanya hari Minggu pada jam absen. Pencegahannya: usher melihat layar hijau di pintu. Lokasi GPS tidak dipakai, karena sering meleset di dalam gedung dan meminta izin tambahan dari anak.
 
 ## Mencegah data dobel
 Sebelum menyimpan, website mencari nama dan tanggal lahir yang sama, atau WhatsApp dan tanggal lahir yang sama. Kalau ada, anak diarahkan ke "Ganti HP" dan tidak dibuatkan data baru.
 
 ## Halaman pengurus
-- **QR hari ini** (semua pengurus): QR besar untuk layar atau dicetak.
+- **QR absen** (semua pengurus): QR besar siap cetak ukuran A4, atau ditampilkan di layar.
 - **Kehadiran di pintu** (volunteer, pastoral): jumlah hadir, yang baru pertama datang, cari nama lalu catat hadir, batalkan.
 - **Data jemaat** (pastoral): cari; saring kelas, sekolah, kecamatan, Fire Cell, minat pelayanan, dan data belum lengkap; ubah data; tandai tidak aktif; unduh untuk Excel.
 - **Belum punya Fire Cell** (Divisi Cell): daftar anak, bisa langsung dipilihkan Fire Cell.
@@ -82,11 +83,11 @@ Sebelum menyimpan, website mencari nama dan tanggal lahir yang sama, atau WhatsA
 Aplikasi HP, akun login untuk anak, GPS, pengenalan wajah, dan pesan WhatsApp otomatis.
 
 ## Uji dan peluncuran
-1. Tes otomatis: absen dobel, QR kedaluwarsa, di luar jam, data dobel, kenaikan kelas, hak akses, pengosongan data.
+1. Tes otomatis: absen dobel, QR yang sudah diganti, di luar jam, data dobel, kenaikan kelas, hak akses, pengosongan data.
 2. Uji di HP Android dan iPhone, termasuk saat internet lambat.
 3. Uji coba satu Minggu dengan pengurus.
 4. Kosongkan data lama, lalu mulai.
 5. Minggu pertama: QR dipasang di beberapa titik dan anak diminta datang 15 sampai 20 menit lebih awal.
 
 ## Diserahkan ke pembuat
-Bentuk tabel, cara membuat kode QR mingguan, dan susunan halaman, mengikuti gaya "Cetak Tangan" dan pola kode yang sudah ada. Server mungkin belum menjalankan migrasi, jadi kolom baru dipastikan ada seperti pada fitur tamu.
+Bentuk tabel, cara membuat kode QR, dan susunan halaman, mengikuti gaya "Cetak Tangan" dan pola kode yang sudah ada. Server mungkin belum menjalankan migrasi, jadi kolom baru dipastikan ada seperti pada fitur tamu.

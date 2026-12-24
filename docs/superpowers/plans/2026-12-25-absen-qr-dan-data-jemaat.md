@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Anak memindai satu QR mingguan untuk absen, dan yang pertama kali mengisi data lengkap dulu di tempat.
+**Goal:** Anak memindai satu QR cetak yang tetap untuk absen, dan yang pertama kali mengisi data lengkap dulu di tempat.
 
-**Architecture:** Satu kelas aturan jemaat (`FormJemaat`) dipakai form QR, form Gabung, dan form Fire Cell. `HadirController` menangani anak, `PintuController` menangani usher dan QR, `JemaatController` tetap menangani data pastoral. Kode QR dihitung dari tanggal dan kunci aplikasi, jadi tidak perlu tabel baru; HP dikenali lewat cookie terenkripsi berisi kode acak.
+**Architecture:** Satu kelas aturan jemaat (`FormJemaat`) dipakai form QR, form Gabung, dan form Fire Cell. `HadirController` menangani anak, `PintuController` menangani usher dan QR, `JemaatController` tetap menangani data pastoral. Kode QR tetap, dihitung dari kunci aplikasi dan nomor versi di `storage/app/qr_versi.txt`, jadi tidak perlu tabel baru; HP dikenali lewat cookie terenkripsi berisi kode acak.
 
 **Tech Stack:** Laravel 12, Blade, JavaScript biasa, PHPUnit, Playwright untuk cek tampilan. Pustaka baru hanya `qrcode-generator` (MIT), satu berkas di `public/js`.
 
@@ -31,7 +31,7 @@
 ## Berkas
 | Berkas | Tugas |
 |---|---|
-| `app/Support/Hadir.php` (baru) | jam buka, kode QR mingguan |
+| `app/Support/Hadir.php` (baru) | jam buka, kode QR tetap |
 | `app/Support/FormJemaat.php` (baru) | aturan isian, pencarian data dobel, penyimpanan |
 | `app/Http/Controllers/HadirController.php` (baru) | alur anak |
 | `app/Http/Controllers/PintuController.php` (baru) | QR dan meja usher |
@@ -65,21 +65,22 @@
 - [ ] **Step 3: Implementasi.** Saringan kelas memakai `grade_year - grade = tahunAjaran - kelas` (urutan ini mencegah galat angka negatif di MySQL), dan `<=` untuk 13. `catat()` memakai transaksi dengan `lockForUpdate` pada baris jemaat. Migrasi memanggil `pastikanKolom()`.
 - [ ] **Step 4:** tes yang sama → PASS. **Step 5:** commit `Data jemaat: kelas, kecamatan, minat pelayanan`
 
-### Task 2: QR mingguan dan jam buka
+### Task 2: QR tetap dan jam buka
 
 **Files:** Create `app/Support/Hadir.php`, `app/Http/Controllers/PintuController.php` (method `qr`), `resources/views/admin/pintu/qr.blade.php`, `public/js/qrcode.js`; Modify `routes/web.php`; Test `tests/Feature/HadirTest.php`
 
 **Interfaces — Produces:**
 - `Hadir::MULAI = '10:30'`, `Hadir::SELESAI = '14:00'`, `Hadir::TOLERANSI = 15` (menit)
 - `Hadir::hari(): CarbonImmutable` (Minggu ini, atau Minggu berikutnya kalau absen sudah ditutup)
-- `Hadir::kode(CarbonInterface $hari): string` (12 huruf dari HMAC tanggal dengan `app.key`)
-- `Hadir::cek(string $kode, bool $mengirim = false): string` → `buka` | `belum` | `selesai` | `kedaluwarsa`
-- Rute `hadir` = `GET /hadir/{kode?}`, `admin.pintu.qr` = `GET /admin/pintu/qr` (semua pengurus)
+- `Hadir::kode(): string` (12 huruf dari HMAC nomor versi dengan `app.key`; sama setiap minggu)
+- `Hadir::gantiKode(): void` (menaikkan nomor versi; berkas tidak ada berarti versi 1)
+- `Hadir::cek(string $kode, bool $mengirim = false): string` → `buka` | `belum` | `selesai` | `diganti`
+- Rute `hadir` = `GET /hadir/{kode?}`, `admin.pintu.qr` = `GET /admin/pintu/qr` (semua pengurus), `admin.pintu.qr.ganti` = `POST /admin/pintu/qr/ganti` (`super_admin`)
 
-- [ ] **Step 1: Tes yang gagal** (`travelTo`): 2027-01-03 10.29 → `belum`; 10.30 dan 14.00 → `buka`; 14.01 → `selesai`; 14.10 dengan `$mengirim` → `buka`; 14.16 dengan `$mengirim` → `selesai`; kode minggu lalu → `kedaluwarsa`; halaman QR berisi `route('hadir', $kode)`, tanggal, dan tidak memuat `cdn`.
+- [ ] **Step 1: Tes yang gagal** (`travelTo`): 2027-01-03 10.29 → `belum`; 10.30 dan 14.00 → `buka`; 14.01 → `selesai`; 14.10 dengan `$mengirim` → `buka`; 14.16 dengan `$mengirim` → `selesai`; kode pada 2027-01-03 sama dengan 2027-01-10 dan 2028-01-02; setelah `gantiKode()` kode lama → `diganti`; hari Senin → `belum`; selain Super Admin tidak bisa mengganti (403); mengganti tercatat di log; halaman QR berisi `route('hadir', $kode)`, tanpa tanggal, dan tidak memuat `cdn`.
 - [ ] **Step 2:** `php artisan test --filter=HadirTest` → FAIL
-- [ ] **Step 3: Implementasi.** `qrcode-generator` diambil dari registry npm dan disimpan lokal. Halaman QR: QR besar, "Scan untuk absen", tanggal, tombol Cetak, tombol Layar penuh.
-- [ ] **Step 4:** PASS, lalu baca QR dari tangkapan layar dengan pembaca di `public/js/html5-qrcode.min.js` untuk memastikan alamatnya benar. **Step 5:** commit `QR absen mingguan`
+- [ ] **Step 3: Implementasi.** `qrcode-generator` diambil dari registry npm dan disimpan lokal. Halaman QR: QR besar, "Scan untuk absen", alamat singkat, tombol Cetak (satu halaman A4), tombol Layar penuh, dan "Ganti QR" dengan konfirmasi bahwa cetakan lama tidak berlaku lagi.
+- [ ] **Step 4:** PASS, lalu baca QR dari tangkapan layar dengan pembaca di `public/js/html5-qrcode.min.js` untuk memastikan alamatnya benar. **Step 5:** commit `QR absen`
 
 ### Task 3: Form dan absen anak
 
