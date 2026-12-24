@@ -13,6 +13,7 @@ deployment:
     - /bin/mkdir -p $DEPLOYPATH/public/js
     - /bin/cp public/js/qrcode.js $DEPLOYPATH/public/js/
     - /bin/cp public/js/html5-qrcode.min.js $DEPLOYPATH/public/js/
+    - /bin/cp -R public/audio $DEPLOYPATH/public/
     - /bin/cp public/images/og-image.jpg $DEPLOYPATH/public/images/
     - /bin/cp public/images/veli.jpg $DEPLOYPATH/public/images/
     - /bin/rm -f $DEPLOYPATH/public/sitemap.xml

@@ -17,7 +17,7 @@ class NatalTest extends TestCase
             $this->travelTo(Carbon::parse($time, 'Asia/Jakarta'));
             $home = $this->get('/')->assertOk();
             $about = $this->get('/about')->assertOk();
-            $shown ? $home->assertSee('class="untai-awal"', false)->assertSee('Lukas 2:11') : $home->assertDontSee('class="untai-awal"', false)->assertDontSee('Lukas 2:11');
+            $shown ? $home->assertSee('class="untai-awal"', false)->assertSee('audio/jingle-bells-jazz.mp3')->assertSee('Lukas 2:11') : $home->assertDontSee('class="untai-awal"', false)->assertDontSee('jingle-bells-jazz')->assertDontSee('Lukas 2:11');
             $shown ? $about->assertSee('natal-gantung.svg') : $about->assertDontSee('natal-');
         }
     }
