@@ -39,6 +39,12 @@ class DashboardTest extends TestCase
             '/admin/foto' => ['div_sosmed'],
             '/admin/statistik' => ['div_sosmed'],
             '/admin/pengurus' => [],
+            '/admin/pastoral' => ['div_pastoral'],
+            '/admin/pastoral/recap' => ['div_pastoral'],
+            '/admin/prayer' => ['div_prayer'],
+            '/admin/events' => ['div_acara'],
+            '/admin/kas' => ['bendahara'],
+            '/admin/kas/export-csv' => ['bendahara'],
             '/admin/aktivitas' => [],
             '/admin/tamu' => ['volunteer', 'div_pastoral', 'div_cell'],
         ];
@@ -49,7 +55,7 @@ class DashboardTest extends TestCase
         foreach (array_keys(MenuPengurus::PERAN) as $role) {
             $this->masuk($role);
             foreach ($halaman as $url => $boleh) {
-                $status = $this->get($url)->status();
+                $status = $this->get($url)->getStatusCode();
                 $this->assertSame($role === 'super_admin' || in_array($role, $boleh) ? 200 : 403, $status, "$role $url");
             }
         }
@@ -77,6 +83,11 @@ class DashboardTest extends TestCase
         $this->post("/admin/gallery/delete/{$g->id}")->assertForbidden();
         $this->post('/admin/twibbon/reset')->assertForbidden();
         $this->post('/admin/cell-schedule/add', [])->assertForbidden();
+        foreach (['event/delete/1', 'events/1/toggle-popup', 'pastoral/recap/reset', 'pastoral/import', 'toggle-form', 'prayer/reset', 'kas/payment/store', 'kas/expense/delete/1', 'kas/settings'] as $aksi) {
+            $this->post("/admin/{$aksi}")->assertForbidden();
+        }
+        $this->get("/admin/pastoral/member/delete/{$m->id}")->assertForbidden();
+        $this->assertModelExists($m);
         $this->assertModelExists($g);
     }
 
