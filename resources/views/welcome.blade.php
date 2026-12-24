@@ -173,7 +173,7 @@
             <p class="cerita">Kami anak-anak SMP dan SMA. Ibadah bareng tiap Minggu, lalu ketemu lagi di Fire Cell buat ngobrol, makan, dan saling mendoakan.</p>
             <div class="baris">
                 <a href="/datang" class="tombol">Aku mau datang</a>
-                <a href="https://maps.app.goo.gl/QpW5g" target="_blank" rel="noopener" class="tautan">Lihat peta</a>
+                <a href="{{ \App\Support\Alamat::PETA }}" target="_blank" rel="noopener" class="tautan">Lihat peta</a>
                 @include('partials.simpan-kalender', ['kalender' => \App\Support\Kalender::ibadah()])
             </div>
             <p class="tulis">datang sendirian? gapapa,<br> nanti disambut di pintu</p>
@@ -361,33 +361,11 @@
             @endif
 
             @if ($isJoinFormActive == '1')
-                @if ($errors->hasAny(['name', 'phone_number', 'birth_date', 'consent']))
-                    <div class="pesan merah" data-pesan>@include('partials.form-errors')</div>
-                @endif
-                <form id="formGabung" action="{{ route('join.submit') }}" method="POST" data-mulai="{{ $errors->has('consent') && ! $errors->hasAny(['name', 'phone_number', 'birth_date']) ? 3 : 1 }}">
+                @include('partials.form-errors')
+                <form id="formGabung" action="{{ route('join.submit') }}" method="POST" data-langkah>
                     @csrf
-                    <fieldset class="langkah" data-judul="kenalan dulu, 1 dari 3">
-                        <div class="isi"><label for="gNama">Nama lengkap</label><input id="gNama" name="name" value="{{ old('name') }}" autocomplete="name" maxlength="255" required></div>
-                        <div class="isi"><label for="gWa">Nomor WhatsApp</label><input id="gWa" name="phone_number" type="tel" value="{{ old('phone_number') }}" autocomplete="tel" maxlength="20" placeholder="0812..." required></div>
-                        <div class="isi"><label for="gLahir">Tanggal lahir</label><input id="gLahir" name="birth_date" type="date" value="{{ old('birth_date') }}" autocomplete="bday" required></div>
-                    </fieldset>
-                    <fieldset class="langkah" data-judul="biar kami lebih kenal, 2 dari 3">
-                        <div class="isi"><label for="gAlamat">Alamat</label><textarea id="gAlamat" name="address" rows="2" autocomplete="street-address" required>{{ old('address') }}</textarea></div>
-                        <div class="isi"><label for="gSekolah">Sekolah <span class="opsional">(boleh kosong)</span></label><input id="gSekolah" name="school" value="{{ old('school') }}"></div>
-                        <div class="isi"><label for="gIg">Instagram <span class="opsional">(boleh kosong)</span></label><input id="gIg" name="instagram" value="{{ old('instagram') }}" placeholder="@username"></div>
-                        <div class="isi"><label for="gHobi">Hobi <span class="opsional">(boleh kosong)</span></label><input id="gHobi" name="hobby" value="{{ old('hobby') }}"></div>
-                        <div class="isi"><label for="gEmail">Email <span class="opsional">(boleh kosong)</span></label><input id="gEmail" name="email" type="email" value="{{ old('email') }}" autocomplete="email"></div>
-                    </fieldset>
-                    <fieldset class="langkah" data-judul="terakhir, 3 dari 3">
-                        <div class="isi"><label for="gOrtu">Nama orang tua <span class="opsional">(boleh kosong)</span></label><input id="gOrtu" name="parent_name" value="{{ old('parent_name') }}"></div>
-                        <div class="isi"><label for="gWaOrtu">WhatsApp orang tua <span class="opsional">(boleh kosong)</span></label><input id="gWaOrtu" name="parent_phone" type="tel" value="{{ old('parent_phone') }}" placeholder="0812..."></div>
-                        <div class="isi"><label for="gCell">Sudah punya Fire Cell? <span class="opsional">(kosongkan kalau belum)</span></label><input id="gCell" name="fire_cell" value="{{ old('fire_cell') }}"></div>
-                        @include('partials.join-consent', ['id' => 'joinConsentHome'])
-                    </fieldset>
-                    <div class="baris">
-                        <button type="submit" class="tombol">Kirim</button>
-                        <button type="button" class="tautan" id="mundur" hidden>Kembali</button>
-                    </div>
+                    @include('partials.isian-jemaat', ['awal' => 'g'])
+                    <div class="baris"><button class="tombol">Kirim</button><button type="button" class="tautan" data-mundur hidden>Kembali</button></div>
                 </form>
             @else
                 <h3 class="info" style="font-size: 31px">Pendaftaran sedang ditutup</h3>
@@ -502,34 +480,6 @@
             kirim.disabled = false;
         }
     });
-
-    // Form gabung dibagi 3 langkah. Tanpa JavaScript, semua isian tampil sekaligus.
-    const form = $('formGabung');
-    if (form) {
-        const langkah = [...form.querySelectorAll('.langkah')], kirim = form.querySelector('[type=submit]'), mundur = $('mundur');
-        const judul = document.createElement('p');
-        judul.className = 'tulis merah'; judul.style.cssText = 'font-size: 36px; margin-bottom: 20px'; judul.setAttribute('aria-live', 'polite');
-        form.prepend(judul);
-        form.noValidate = true;
-        let kini = 0;
-        const ke = (n, fokus = true) => {
-            kini = n;
-            langkah.forEach((l, i) => { l.hidden = i !== n; });
-            judul.textContent = langkah[n].dataset.judul;
-            kirim.textContent = n < langkah.length - 1 ? 'Lanjut' : 'Kirim';
-            mundur.hidden = n === 0;
-            if (fokus) langkah[n].querySelector('input, textarea').focus();
-        };
-        mundur.addEventListener('click', () => ke(kini - 1));
-        form.addEventListener('submit', (e) => {
-            const salah = langkah[kini].querySelector(':invalid');
-            if (salah) { e.preventDefault(); salah.reportValidity(); return; }
-            if (kini < langkah.length - 1) { e.preventDefault(); ke(kini + 1); return; }
-            kirim.disabled = true;
-        });
-        window.addEventListener('pageshow', () => { kirim.disabled = false; });
-        ke(form.dataset.mulai - 1, false);
-    }
 
     $('salinAyat').addEventListener('click', async (e) => {
         try { await navigator.clipboard.writeText(e.target.dataset.ayat); e.target.textContent = 'Sudah disalin'; }

@@ -13,6 +13,14 @@ class ActivityLog extends Model
 
     protected $fillable = ['user_name', 'role', 'action', 'description'];
 
+    /** Catat pekerjaan pengurus yang sedang login. $ket melanjutkan namanya: "Rio menghapus ..." */
+    public static function catat(string $aksi, string $ket): void
+    {
+        static::ensureTableExists();
+        $user = auth()->user();
+        static::create(['user_name' => $user->name, 'role' => $user->role, 'action' => $aksi, 'description' => "{$user->name} {$ket}"]);
+    }
+
     /** Supaya tidak error di server yang belum menjalankan migrasi. */
     public static function ensureTableExists(): void
     {

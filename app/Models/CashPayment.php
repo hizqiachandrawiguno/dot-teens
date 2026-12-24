@@ -25,6 +25,14 @@ class CashPayment extends Model
         'paid_at' => 'date',
     ];
 
+    public function getProofUrlAttribute(): ?string
+    {
+        if (! $this->proof_image) return null;
+        $berkas = 'uploads/cash_proofs/' . basename($this->proof_image);
+
+        return asset(is_file(public_path($berkas)) ? $berkas : $this->proof_image);
+    }
+
     public function volunteer()
     {
         return $this->belongsTo(CashVolunteer::class, 'cash_volunteer_id');

@@ -41,12 +41,19 @@ class DashboardTest extends TestCase
             '/admin/pengurus' => [],
             '/admin/pastoral' => ['div_pastoral'],
             '/admin/pastoral/recap' => ['div_pastoral'],
+            '/admin/pastoral/sapa' => ['div_pastoral'],
+            '/admin/pastoral/jemaat' => ['div_pastoral'],
             '/admin/prayer' => ['div_prayer'],
+            '/admin/prayer/download' => ['div_prayer'],
+            '/admin/events/create' => ['div_acara'],
             '/admin/events' => ['div_acara'],
             '/admin/kas' => ['bendahara'],
             '/admin/kas/export-csv' => ['bendahara'],
+            '/admin/kas/anak' => ['bendahara'],
+            '/admin/kas/atur' => ['bendahara'],
             '/admin/aktivitas' => [],
             '/admin/tamu' => ['volunteer', 'div_pastoral', 'div_cell'],
+            '/admin/pintu' => ['volunteer', 'div_pastoral'],
         ];
         foreach ($halaman as $url => $boleh) {
             auth()->logout();
@@ -83,10 +90,10 @@ class DashboardTest extends TestCase
         $this->post("/admin/gallery/delete/{$g->id}")->assertForbidden();
         $this->post('/admin/twibbon/reset')->assertForbidden();
         $this->post('/admin/cell-schedule/add', [])->assertForbidden();
-        foreach (['event/delete/1', 'events/1/toggle-popup', 'pastoral/recap/reset', 'pastoral/import', 'toggle-form', 'prayer/reset', 'kas/payment/store', 'kas/expense/delete/1', 'kas/settings'] as $aksi) {
+        foreach (['events/1/toggle-popup', 'pastoral/recap/reset', 'pastoral/import', 'toggle-form', 'prayer/reset', 'kas/payment/store', 'kas/expense/delete/1', 'kas/settings'] as $aksi) {
             $this->post("/admin/{$aksi}")->assertForbidden();
         }
-        $this->get("/admin/pastoral/member/delete/{$m->id}")->assertForbidden();
+        $this->delete("/admin/pastoral/member/delete/{$m->id}")->assertForbidden();
         $this->assertModelExists($m);
         $this->assertModelExists($g);
     }

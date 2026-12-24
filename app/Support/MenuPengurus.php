@@ -30,10 +30,12 @@ class MenuPengurus
                 ['Beranda', '/admin/dashboard', ['div_cell', 'div_acara', 'div_sosmed', 'div_musik'], null],
             ],
             'Orang' => [
+                ['Absen di pintu', '/admin/pintu', ['volunteer', 'div_pastoral'], null],
+                ['QR absen', '/admin/pintu/qr', ['*'], null],
                 ['Tamu baru', '/admin/tamu', ['volunteer', 'div_pastoral', 'div_cell'], 'tamu'],
                 ['Anggota baru', '/admin/anggota', ['div_cell'], 'anggota'],
                 ['Jadwal Fire Cell', '/admin/jadwal-cell', ['div_cell'], null],
-                ['Absensi', '/admin/pastoral', ['div_pastoral'], null],
+                ['Absen dan jemaat', '/admin/pastoral', ['div_pastoral'], null],
                 ['Pokok doa', '/admin/prayer', ['div_prayer'], 'doa'],
             ],
             'Acara' => [
@@ -82,6 +84,6 @@ class MenuPengurus
     public static function anggotaBelumDiajak()
     {
         // Disaring di sini, bukan di database, supaya jalan juga kalau kolom is_invited belum terpasang
-        return Member::where('is_joined', false)->oldest()->get()->where('is_invited', false);
+        return Member::where('is_joined', false)->oldest()->get()->where('is_invited', false)->whereNull('inactive_at');
     }
 }

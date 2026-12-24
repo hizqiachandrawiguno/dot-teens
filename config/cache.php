@@ -17,6 +17,9 @@ return [
 
     'default' => env('CACHE_STORE', 'database'),
 
+    // Pembatas percobaan dan kunci pendaftaran memakai berkas, supaya absen tetap jalan walau tabel cache belum ada
+    'limiter' => env('CACHE_LIMITER', 'file'),
+
     /*
     |--------------------------------------------------------------------------
     | Cache Stores

@@ -217,8 +217,8 @@
     <div class="w">
         <div>
             <p class="info" style="font-size: 29px; margin-bottom: 10px">DOT Room, GBI ERC Sawangan</p>
-            <p style="margin: 0 0 8px">Jl. Raya Muchtar, Sawangan Baru,<br>Kec. Sawangan, Kota Depok</p>
-            <a href="https://maps.app.goo.gl/QpW5g" target="_blank" rel="noopener"><strong>Buka di Google Maps</strong></a>
+            <p style="margin: 0 0 8px">{{ \App\Support\Alamat::JALAN }},<br>{{ \App\Support\Alamat::KOTA }} {{ \App\Support\Alamat::KODE_POS }}</p>
+            <a href="{{ \App\Support\Alamat::PETA }}" target="_blank" rel="noopener"><strong>Buka di Google Maps</strong></a>
         </div>
         <div>
             <a href="https://wa.me/6285173280626" target="_blank" rel="noopener">WhatsApp 0851-7328-0626</a>

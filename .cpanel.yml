@@ -10,6 +10,9 @@ deployment:
     - /bin/cp -R database $DEPLOYPATH
     - /bin/cp -R public/images/header.* $DEPLOYPATH/public/images/
     - /bin/cp -R public/images/cetak $DEPLOYPATH/public/images/
+    - /bin/mkdir -p $DEPLOYPATH/public/js
+    - /bin/cp public/js/qrcode.js $DEPLOYPATH/public/js/
+    - /bin/cp public/js/html5-qrcode.min.js $DEPLOYPATH/public/js/
     - /bin/cp public/images/og-image.jpg $DEPLOYPATH/public/images/
     - /bin/cp public/images/veli.jpg $DEPLOYPATH/public/images/
     - /bin/rm -f $DEPLOYPATH/public/sitemap.xml

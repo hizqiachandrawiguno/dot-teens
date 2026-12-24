@@ -34,8 +34,8 @@
         <div>
             <ul>
                 <li><strong>Ibadah DOT:</strong> setiap Minggu pukul 12.00 WIB.</li>
-                <li><strong>Tempat:</strong> GBI ERC Sawangan, Jl. Raya Muchtar, Sawangan Baru, Kec. Sawangan, Kota Depok.
-                    <a href="https://maps.app.goo.gl/QpW5g" target="_blank" rel="noopener">Buka di Google Maps</a>.</li>
+                <li><strong>Tempat:</strong> GBI ERC Sawangan, {{ \App\Support\Alamat::LENGKAP }}.
+                    <a href="{{ \App\Support\Alamat::PETA }}" target="_blank" rel="noopener">Buka di Google Maps</a>.</li>
                 <li><strong>Acara khusus</strong> (ibadah spesial, retreat, dan lainnya) diumumkan di <a href="/#events">halaman Acara</a>
                     beserta tanggal, jam, dan lokasinya.</li>
             </ul>
@@ -58,6 +58,7 @@
         <div>
             <p>
                 Saat mendaftar, anak di bawah 18 tahun menyatakan bahwa orang tua/wali sudah tahu dan mengizinkan.
+                Yang ditanyakan antara lain alamat, kelas dan sekolah, serta nomor Bapak/Ibu, diisi saat anak pertama kali absen di gereja.
                 Data hanya dipakai pengurus DOT untuk menghubungi, memasukkan ke Fire Cell, dan pendampingan, tidak dijual
                 atau dibagikan ke pihak luar. Bapak/Ibu dapat meminta melihat, memperbaiki, atau menghapus data anak kapan saja.
                 Selengkapnya di <a href="/privasi">Kebijakan Privasi</a>.

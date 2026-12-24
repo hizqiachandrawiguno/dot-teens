@@ -6,12 +6,13 @@
         'name' => 'GBI ERC Sawangan',
         'address' => [
             '@type' => 'PostalAddress',
-            'streetAddress' => 'Jl. Raya Muchtar, Sawangan Baru',
+            'streetAddress' => \App\Support\Alamat::JALAN,
+            'postalCode' => \App\Support\Alamat::KODE_POS,
             'addressLocality' => 'Depok',
             'addressRegion' => 'Jawa Barat',
             'addressCountry' => 'ID',
         ],
-        'geo' => ['@type' => 'GeoCoordinates', 'latitude' => -6.405873, 'longitude' => 106.741118],
+        'hasMap' => \App\Support\Alamat::PETA,
     ];
 
     $graph = [
@@ -26,7 +27,7 @@
             'description' => 'Komunitas anak muda SMP-SMA DRP Outstanding Teens (DOT) GBI ERC Sawangan. Ibadah setiap Minggu pukul 12.00 WIB.',
             'telephone' => '+6285173280626',
             'address' => $place['address'],
-            'geo' => $place['geo'],
+            'hasMap' => $place['hasMap'],
             'sameAs' => ['https://instagram.com/dot_teens', 'https://tiktok.com/@dot_teens'],
         ],
         [

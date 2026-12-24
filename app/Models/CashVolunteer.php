@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Wa;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -40,18 +41,10 @@ class CashVolunteer extends Model
         return $this->hasMany(CashPayment::class);
     }
 
-    /**
-     * Format nomor HP agar standar internasional untuk WhatsApp (628...)
-     */
-    public function getFormattedPhoneAttribute(): string
+    /** Data lama diisi nomor pengganti 08123456789. Itu nomor orang lain, jangan sampai dikirimi pesan. */
+    public function getPunyaNomorAttribute(): bool
     {
-        $phone = preg_replace('/[^0-9]/', '', (string)$this->phone);
-        if (str_starts_with($phone, '0')) {
-            $phone = '62' . substr($phone, 1);
-        } elseif (str_starts_with($phone, '8')) {
-            $phone = '62' . $phone;
-        }
-        return $phone;
+        return strlen(Wa::nomor($this->phone)) >= 10 && Wa::nomor($this->phone) !== '628123456789';
     }
 
     /**
@@ -111,11 +104,6 @@ class CashVolunteer extends Model
      */
     public function generateWaLink($unpaidPeriods, $bankInfo = null)
     {
-        $phone = $this->formatted_phone;
-        if (empty($phone)) {
-            return '#';
-        }
-
         $detailsList = [];
         $totalAmount = 0;
 
@@ -133,7 +121,7 @@ class CashVolunteer extends Model
 
         $periodListText = !empty($detailsList) ? implode("\n", $detailsList) : "Semua periode lunas";
         $nominalFormatted = 'Rp ' . number_format($totalAmount, 0, ',', '.');
-        $rekeningText = $bankInfo ?: "BCA 6390086774 a.n Hizqia Chandra Wiguno";
+        $rekeningText = $bankInfo ?: CashSetting::rekening();
 
         $pesan = "Shalom {$this->name}! 👋✨\n"
                . "Mau ingetin uang kas DOT Teens kamu ya (Rp 5.000/minggu):\n\n"
@@ -143,6 +131,6 @@ class CashVolunteer extends Model
                . "💳 *{$rekeningText}*\n\n"
                . "Kalo udah transfer, kirim buktinya ke sini yaa. Thank you! 🙏🔥";
 
-        return 'https://wa.me/' . $phone . '?text=' . urlencode($pesan);
+        return 'https://wa.me/' . Wa::nomor($this->phone) . '?text=' . urlencode($pesan);
     }
 }

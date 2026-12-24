@@ -9,8 +9,12 @@ use App\Http\Controllers\PublicController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\CashController;
+use App\Http\Controllers\HadirController;
+use App\Http\Controllers\PintuController;
 use App\Http\Controllers\VisitorController;
 use App\Http\Controllers\PengurusController;
+use App\Http\Controllers\JemaatController;
+use App\Http\Controllers\DoaController;
 use App\Http\Controllers\StatistikController;
 use App\Support\Kalender;
 
@@ -54,6 +58,15 @@ Route::view('/orang-tua', 'orang-tua')->name('parents');
 // "Pertama kali datang?" untuk tamu baru
 Route::get('/datang', [VisitorController::class, 'create'])->name('datang');
 Route::post('/datang', [VisitorController::class, 'store']);
+Route::prefix('hadir')->controller(HadirController::class)->group(function () {
+    Route::get('/{kode?}', 'scan')->name('hadir');
+    Route::get('/{kode}/isi', 'form')->name('hadir.isi');
+    Route::post('/{kode}/isi', 'simpan');
+    Route::get('/{kode}/cari', 'cari')->name('hadir.cari');
+    Route::post('/{kode}/cari', 'cocokkan');
+    Route::post('/{kode}/saya', 'saya')->name('hadir.saya');
+    Route::get('/{kode}/sudah', 'sudah')->name('hadir.sudah');
+});
 Route::get('/ajak', [VisitorController::class, 'ajak'])->name('ajak');
 
 // Berkas "Simpan ke kalender"
@@ -329,11 +342,16 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/user/reject/{id}', [AdminController::class, 'rejectUser']);
         Route::post('/admin/user/delete/{id}', [AdminController::class, 'destroyUser']);
         Route::post('/admin/user/role/{id}', [AdminController::class, 'updateUserRole']);
+        Route::get('/admin/pastoral/kosongkan', [JemaatController::class, 'kosongkan'])->name('admin.kosongkan');
+        Route::delete('/admin/pastoral/kosongkan', [JemaatController::class, 'hapusSemua']);
+        Route::get('/admin/pastoral/cadangan/{jenis}', [JemaatController::class, 'cadangan'])->name('admin.cadangan')->whereIn('jenis', ['jemaat', 'absen']);
+        Route::post('/admin/pintu/qr/ganti', [PintuController::class, 'gantiQr'])->name('admin.pintu.qr.ganti');
     });
 
     // Divisi Cell: anggota baru dan jadwal Fire Cell
     Route::middleware('peran:div_cell')->group(function () {
         Route::get('/admin/anggota', [PengurusController::class, 'anggota'])->name('admin.anggota');
+        Route::post('/admin/anggota/{member}/cell', [PengurusController::class, 'pilihCell'])->name('admin.anggota.cell')->whereNumber('member');
         Route::get('/admin/member/invite/{id}', [AdminController::class, 'sendInvitationWA']); // Kirim WA
         Route::post('/admin/update-status/{id}', [AdminController::class, 'updateStatus']);
         Route::get('/admin/jadwal-cell', [PengurusController::class, 'jadwal'])->name('admin.jadwal');
@@ -341,14 +359,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/cell-schedule/edit/{id}', [PengurusController::class, 'jadwal'])->whereNumber('id');
         Route::post('/admin/cell-schedule/update/{id}', [AdminController::class, 'updateCellSchedule']);
         Route::post('/admin/cell-schedule/delete/{id}', [AdminController::class, 'deleteCellSchedule']);
-    });
-
-    // Fitur Divisi Acara
-    Route::middleware('peran:div_acara')->group(function () {
-        Route::post('/admin/event/add', [AdminController::class, 'storeEvent']);
-        Route::get('/admin/event/edit/{id}', [AdminController::class, 'editEvent']);
-        Route::post('/admin/event/update/{id}', [AdminController::class, 'updateEvent']);
-        Route::post('/admin/event/delete/{id}', [AdminController::class, 'deleteEvent']);
     });
 
     // Divisi Sosmed: foto, twibbon, statistik website
@@ -368,23 +378,37 @@ Route::middleware('auth')->group(function () {
     });
     Route::delete('/admin/tamu/{visitor}', [VisitorController::class, 'destroy'])->name('admin.tamu.delete')->whereNumber('visitor')->middleware('peran:div_pastoral');
 
-    // Fitur Divisi Pastoral
-    Route::middleware('peran:div_pastoral')->group(function () {
-        Route::get('/admin/pastoral', [AdminController::class, 'pastoralDashboard']);
-        Route::post('/admin/pastoral/import', [AdminController::class, 'importCsv']);
-        Route::post('/admin/pastoral/attendance', [AdminController::class, 'saveAttendance']);
-        Route::get('/admin/pastoral/recap', [AdminController::class, 'attendanceRecap']);
-        Route::post('/admin/pastoral/recap/reset', [AdminController::class, 'resetAttendance']);
-        Route::post('/admin/toggle-form', [AdminController::class, 'toggleJoinForm']);
-        Route::match(['delete', 'post', 'get'], '/admin/pastoral/member/delete/{id}', [AdminController::class, 'deleteMember'])->name('admin.pastoral.member.delete');
+    // Absen QR: semua pengurus bisa mencetak QR, usher mencatat yang tidak bawa HP
+    Route::get('/admin/pintu/qr', [PintuController::class, 'qr'])->name('admin.pintu.qr');
+    Route::middleware('peran:volunteer,div_pastoral')->group(function () {
+        Route::get('/admin/pintu', [PintuController::class, 'index'])->name('admin.pintu');
+        Route::post('/admin/pintu/{member}', [PintuController::class, 'catat'])->name('admin.pintu.hadir')->whereNumber('member');
     });
 
-    // Fitur Divisi Prayer
+    // Divisi Pastoral: absen, siapa yang perlu disapa, rekap, data jemaat
+    Route::middleware('peran:div_pastoral')->group(function () {
+        Route::get('/admin/pastoral', [JemaatController::class, 'absen'])->name('admin.absen');
+        Route::post('/admin/pastoral/attendance', [JemaatController::class, 'simpanAbsen']);
+        Route::get('/admin/pastoral/sapa', [JemaatController::class, 'sapa'])->name('admin.sapa');
+        Route::get('/admin/pastoral/recap', [JemaatController::class, 'rekap'])->name('admin.rekap');
+        Route::post('/admin/pastoral/recap/reset', [JemaatController::class, 'hapusRekap']);
+        Route::get('/admin/pastoral/jemaat', [JemaatController::class, 'data'])->name('admin.jemaat');
+        Route::get('/admin/pastoral/jemaat/unduh', [JemaatController::class, 'unduh'])->name('admin.jemaat.unduh');
+        Route::get('/admin/pastoral/jemaat/{member}', [JemaatController::class, 'ubah'])->name('admin.jemaat.ubah')->whereNumber('member');
+        Route::put('/admin/pastoral/jemaat/{member}', [JemaatController::class, 'simpanUbah'])->whereNumber('member');
+        Route::post('/admin/pastoral/jemaat/{member}/aksi', [JemaatController::class, 'aksi'])->name('admin.jemaat.aksi')->whereNumber('member');
+        Route::post('/admin/pastoral/import', [JemaatController::class, 'import']);
+        Route::post('/admin/toggle-form', [JemaatController::class, 'ubahForm']);
+        Route::delete('/admin/pastoral/member/delete/{id}', [JemaatController::class, 'hapus'])->name('admin.pastoral.member.delete');
+    });
+
+    // Divisi Prayer
     Route::middleware('peran:div_prayer')->group(function () {
-        Route::get('/admin/prayer', [AdminController::class, 'prayerDashboard']);
-        Route::match(['get', 'post'], '/admin/prayer/status/{id}/{status}', [AdminController::class, 'updatePrayerStatus']);
-        Route::get('/admin/prayer/download', [AdminController::class, 'downloadPrayer']);
-        Route::post('/admin/prayer/reset', [AdminController::class, 'resetPrayer']);
+        Route::get('/admin/prayer', [DoaController::class, 'index'])->name('admin.doa');
+        Route::post('/admin/prayer/status/{id}/{status}', [DoaController::class, 'status'])->name('admin.doa.status')
+            ->whereNumber('id')->whereIn('status', array_keys(DoaController::STATUS));
+        Route::get('/admin/prayer/download', [DoaController::class, 'unduh']);
+        Route::post('/admin/prayer/reset', [DoaController::class, 'hapusSemua']);
     });
 
     // Fitur Scanner Kehadiran QR & Kelola Peserta Event (Didefinisikan SEBELUM resource admin/events)
@@ -393,9 +417,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/events/scan-process', [EventRegistrationController::class, 'processScan'])->name('admin.events.scan.process');
     Route::get('/admin/events/{event_id}/participants', [EventRegistrationController::class, 'participantsList'])->name('admin.events.participants')->whereNumber('event_id');
     Route::post('/admin/events/{event_id}/participants/manual', [EventRegistrationController::class, 'storeManualAttendance'])->name('admin.events.participants.manual')->whereNumber('event_id');
-    Route::post('/admin/events/{event_id}/participants/sync-pastoral', [EventRegistrationController::class, 'syncToPastoral'])->name('admin.events.participants.sync_pastoral')->whereNumber('event_id');
+    Route::post('/admin/events/{event_id}/participants/sync-pastoral', [EventRegistrationController::class, 'syncToPastoral'])->name('admin.events.participants.sync_pastoral')->whereNumber('event_id')->middleware('peran:div_acara,div_pastoral');
     Route::post('/admin/events/participants/{id}/toggle', [EventRegistrationController::class, 'toggleAttendance'])->name('admin.events.participants.toggle')->whereNumber('id');
-    Route::delete('/admin/events/participants/{id}', [EventRegistrationController::class, 'destroyParticipant'])->name('admin.events.participants.delete')->whereNumber('id');
+    Route::delete('/admin/events/participants/{id}', [EventRegistrationController::class, 'destroyParticipant'])->name('admin.events.participants.delete')->whereNumber('id')->middleware('peran:div_acara');
     Route::get('/admin/events/{event_id}/export', [EventRegistrationController::class, 'exportCsv'])->name('admin.events.export')->whereNumber('event_id');
     Route::get('/admin/events/{event_id}/export-pdf', [EventRegistrationController::class, 'exportPdf'])->name('admin.events.export_pdf')->whereNumber('event_id');
 
@@ -407,6 +431,8 @@ Route::middleware('auth')->group(function () {
     // Fitur Divisi Keuangan / Bendahara (Kas Volunteer)
     Route::middleware('peran:bendahara,admin')->group(function () {
         Route::get('/admin/kas', [CashController::class, 'index'])->name('admin.kas');
+        Route::get('/admin/kas/anak', [CashController::class, 'anak'])->name('admin.kas.anak');
+        Route::get('/admin/kas/atur', [CashController::class, 'atur'])->name('admin.kas.atur');
         Route::get('/admin/kas/send-wa/{id}', [CashController::class, 'sendWaReminder'])->name('admin.kas.send_wa');
         Route::post('/admin/kas/payment/store', [CashController::class, 'storePayment'])->name('admin.kas.payment.store');
         Route::post('/admin/kas/payment/delete/{id}', [CashController::class, 'deletePayment'])->name('admin.kas.payment.delete');
@@ -417,9 +443,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/kas/volunteer/store', [CashController::class, 'storeVolunteer'])->name('admin.kas.volunteer.store');
         Route::post('/admin/kas/volunteer/update/{id}', [CashController::class, 'updateVolunteer'])->name('admin.kas.volunteer.update');
         Route::post('/admin/kas/volunteer/delete/{id}', [CashController::class, 'deleteVolunteer'])->name('admin.kas.volunteer.delete');
-        Route::post('/admin/kas/sync-users', [CashController::class, 'syncFromUsers'])->name('admin.kas.sync');
         Route::post('/admin/kas/sync-members', [CashController::class, 'syncFromMembers'])->name('admin.kas.sync_members');
         Route::post('/admin/kas/period/store', [CashController::class, 'storePeriod'])->name('admin.kas.period.store');
+        Route::post('/admin/kas/period/delete/{id}', [CashController::class, 'deletePeriod'])->name('admin.kas.period.delete');
         Route::post('/admin/kas/settings', [CashController::class, 'updateSettings'])->name('admin.kas.settings.update');
         Route::get('/admin/kas/export-csv', [CashController::class, 'exportCsv'])->name('admin.kas.export');
         Route::get('/admin/kas/export-cashflow', [CashController::class, 'exportCashflowCsv'])->name('admin.kas.export_cashflow');

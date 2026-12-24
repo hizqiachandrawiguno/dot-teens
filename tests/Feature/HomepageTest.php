@@ -53,7 +53,8 @@ class HomepageTest extends TestCase
     public function test_failed_registration_keeps_what_was_typed(): void
     {
         $this->from('/')->followingRedirects()
-            ->post('/join-us', ['name' => 'Teman Baru', 'phone_number' => '0812', 'birth_date' => '2010-05-01', 'school' => 'SMPN 1'])
+            ->post('/join-us', ['name' => 'Teman Baru', 'nickname' => 'Teman', 'phone_number' => '081234567890', 'birth_date' => '2010-05-01',
+                'address' => 'Jl. Contoh 1', 'district' => 'Sawangan', 'grade' => '9', 'school' => 'SMPN 1'])
             ->assertSee('value="Teman Baru"', false)
             ->assertSee('value="SMPN 1"', false)
             ->assertSee('data-mulai="3"', false)
