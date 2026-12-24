@@ -467,7 +467,7 @@ class CashController extends Controller
     public function syncFromMembers()
     {
         $baru = 0;
-        foreach (Member::all() as $m) {
+        foreach (Member::all()->whereNull('inactive_at') as $m) {
             $nomor = $m->phone_number === '-' ? '' : (string) $m->phone_number;
             $kelompok = $m->fire_cell ?: ($m->school ?: 'Remaja DOT');
             // Nama yang sama hanya disambungkan kalau belum milik jemaat lain

@@ -85,6 +85,11 @@ class Member extends Model
         return match ($this->kelas_kini) { null => '-', 13 => 'Sudah lulus', default => "Kelas {$this->kelas_kini}" };
     }
 
+    public function getNamaMinatAttribute(): string
+    {
+        return collect($this->interests)->map(fn ($k) => \App\Support\FormJemaat::MINAT[$k] ?? $k)->join(', ');
+    }
+
     public function getPanggilanAttribute(): string
     {
         return $this->nickname ?: explode(' ', trim($this->name))[0];

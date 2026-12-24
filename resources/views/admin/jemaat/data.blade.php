@@ -1,29 +1,41 @@
 @extends('layouts.pengurus', ['seoTitle' => 'Data jemaat | DOT Teens', 'menuKini' => '/admin/pastoral'])
 
+@push('gaya')
+    <style>.saring { margin: 18px 0 6px !important; } .saring .isi { margin: 0; flex: 1 1 150px; }</style>
+@endpush
+
 @section('isi')
 <h1 class="judul merah">Data jemaat</h1>
 <p class="tulis">jaga baik-baik, ini data pribadi mereka</p>
 @include('admin.jemaat.tab')
 
-<form method="GET" class="baris" style="margin: 18px 0 20px">
-    <div class="isi" style="margin: 0; flex: 0 1 340px"><label for="cari">Cari nama</label><input id="cari" type="search" name="cari" value="{{ $cari }}"></div>
+@php use App\Support\FormJemaat; @endphp
+@if ($kurang)<p style="margin: 16px 0 0"><strong>{{ $kurang }} orang datanya belum lengkap.</strong> <a href="?status=kurang">Lihat</a>. Mereka diminta melengkapi saat absen berikutnya.</p>@endif
+<form method="GET" class="baris saring">
+    <div class="isi" style="flex-basis: 230px"><label for="cari">Cari nama</label><input id="cari" type="search" name="cari" value="{{ $saring['cari'] }}"></div>
+    @foreach ([
+        'kelas' => ['Kelas', FormJemaat::KELAS], 'sekolah' => ['Sekolah', $sekolah->combine($sekolah)], 'kecamatan' => ['Kecamatan', $kecamatan->combine($kecamatan)],
+        'cell' => ['Fire Cell', ['belum' => 'Belum punya'] + $cell->combine($cell)->all()], 'minat' => ['Minat pelayanan', FormJemaat::MINAT], 'status' => ['Status', ['kurang' => 'Data belum lengkap', 'nonaktif' => 'Tidak aktif']],
+    ] as $n => [$nama, $pilihan])
+        <div class="isi"><label for="s{{ $n }}">{{ $nama }}</label><select id="s{{ $n }}" name="{{ $n }}"><option value="">Semua</option>@foreach ($pilihan as $k => $v)<option value="{{ $k }}" @selected($saring[$n] === (string) $k)>{{ $v }}</option>@endforeach</select></div>
+    @endforeach
     <button class="tombol">Cari</button>
-    @if ($cari !== '')<a href="{{ route('admin.jemaat') }}" class="tautan">Tampilkan semua</a>@endif
+    @if ($disaring)<a href="{{ route('admin.jemaat') }}" class="tautan">Tampilkan semua</a>@endif
 </form>
 
-<h2>{{ $jemaat->total() }} orang{{ $cari !== '' ? ' yang cocok' : '' }}</h2>
+<div class="atas" style="flex-wrap: wrap; align-items: baseline; gap: 0 26px"><h2 style="margin-top: 26px">{{ $jemaat->total() }} orang{{ $disaring ? ' yang cocok' : '' }}</h2><a class="tautan" href="{{ route('admin.jemaat.unduh', array_filter($saring)) }}">Unduh untuk Excel</a></div>
 <ul class="daftar">
     @forelse ($jemaat as $m)
         <li>
             <div>
                 <p class="info">{{ $m->name }}</p>
-                <p>{{ $m->fire_cell ?: 'Belum masuk Fire Cell' }}. {{ $m->attendances_max_attendance_date ? 'Terakhir datang ' . \Carbon\Carbon::parse($m->attendances_max_attendance_date)->locale('id')->translatedFormat('j F Y') : 'Belum pernah diabsen' }}</p>
+                <p>{{ $m->grade ? $m->nama_kelas . '. ' : '' }}{{ $m->fire_cell ?: 'Belum masuk Fire Cell' }}. {{ $m->attendances_max_attendance_date ? 'Terakhir datang ' . \Carbon\Carbon::parse($m->attendances_max_attendance_date)->locale('id')->translatedFormat('j F Y') : 'Belum pernah diabsen' }}</p>
             </div>
-            <form action="{{ route('admin.pastoral.member.delete', $m->id) }}" method="POST" data-yakin="Hapus data {{ $m->name }} beserta semua absennya? Ini tidak bisa dibatalkan.">@csrf @method('DELETE')<button class="tautan" aria-label="Hapus {{ $m->name }}">Hapus</button></form>
+            <a class="tautan" href="{{ route('admin.jemaat.ubah', $m->id) }}" aria-label="Ubah data {{ $m->name }}">Ubah</a>
             @include('admin.rincian')
         </li>
     @empty
-        <li><span>{{ $cari === '' ? 'Belum ada data.' : 'Tidak ada nama yang cocok.' }}</span></li>
+        <li><span>{{ ! $disaring ? 'Belum ada data.' : 'Tidak ada nama yang cocok.' }}</span></li>
     @endforelse
 </ul>
 @include('admin.halaman', ['isi' => $jemaat])

@@ -10,6 +10,7 @@ use App\Models\Kunjungan;
 use App\Models\Member;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Support\FormJemaat;
 use App\Support\Kalender;
 use App\Support\MenuPengurus;
 use App\Support\Unggah;
@@ -85,7 +86,8 @@ class PengurusController extends Controller
 
     public function anggota(Request $request)
     {
-        $semua = Member::oldest()->get();
+        Member::pastikanKolom();
+        $semua = Member::aktif()->oldest()->get();
         $daftar = [
             'belum' => $semua->where('is_joined', false)->where('is_invited', false),
             'sudah' => $semua->where('is_joined', false)->where('is_invited', true),
@@ -95,6 +97,16 @@ class PengurusController extends Controller
         $pilih = is_string($pilih) && isset($daftar[$pilih]) ? $pilih : 'belum';
 
         return view('admin.anggota', ['daftar' => $daftar, 'pilih' => $pilih, 'anggota' => $daftar[$pilih]]);
+    }
+
+    public function pilihCell(Request $request, Member $member)
+    {
+        $cell = $request->validate(['fire_cell' => 'required|in:' . implode(',', FormJemaat::fireCell())], ['fire_cell.*' => 'Pilih Fire Cell-nya dulu.'])['fire_cell'];
+        Member::pastikanKolom();
+        $member->update(['fire_cell' => $cell, 'is_joined' => true, 'fire_cell_ragu' => false]);
+        ActivityLog::catat('PILIH FIRE CELL', "memasukkan {$member->name} ke {$cell}");
+
+        return back()->with('success', "{$member->name} sudah masuk {$cell}.");
     }
 
     /** Daftar jadwal, sekaligus halaman ubah jadwal kalau $id diisi. */

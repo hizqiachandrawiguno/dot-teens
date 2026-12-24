@@ -36,8 +36,9 @@ class FormJemaat
     /**
      * Periksa isian, lalu kembalikan data yang siap disimpan.
      * $lama + $hanya = melengkapi isian yang kosong saja.
+     * $longgar = diisi pengurus: hanya nama yang wajib, karena yang lain mungkin belum diketahui.
      */
-    public static function periksa(Request $request, ?Member $lama = null, ?array $hanya = null): array
+    public static function periksa(Request $request, ?Member $lama = null, ?array $hanya = null, bool $longgar = false): array
     {
         $nomor = function ($nama, $isi, $gagal) {
             if (! is_string($isi) || ! preg_match('/^628\d{7,12}$/', Wa::nomor($isi))) $gagal('Nomor WhatsApp-nya belum pas. Contoh: 081234567890.');
@@ -64,6 +65,14 @@ class FormJemaat
         ];
         if ($hanya !== null) $aturan = array_filter($aturan, fn ($nama) => in_array(explode('.', $nama)[0], $hanya, true), ARRAY_FILTER_USE_KEY);
 
+        if ($longgar) {
+            unset($aturan['consent']);
+            foreach ($aturan as $nama => $a) {
+                if (in_array($nama, ['name', 'interests.*'], true)) continue;
+                $aturan[$nama] = array_map(fn ($r) => is_string($r) && str_starts_with($r, 'required') ? 'nullable' : $r, is_array($a) ? $a : explode('|', $a));
+            }
+        }
+
         $isi = Validator::make($request->all(), $aturan, [
             'name.*' => 'Isi nama lengkapmu.',
             'nickname.*' => 'Isi nama panggilanmu, paling panjang 30 huruf.',
@@ -80,7 +89,13 @@ class FormJemaat
             'consent.*' => 'Centang persetujuan Kebijakan Privasi dulu ya.',
         ])->validate();
 
-        return self::rapikan($isi);
+        $data = self::rapikan($isi);
+        if (! $longgar) return $data;
+
+        // Fire Cell yang tidak dipilih tidak menghapus yang sudah tercatat
+        if (empty($isi['fire_cell'])) unset($data['fire_cell']);
+
+        return ['interests' => $data['interests'] ?? [], 'phone_number' => $data['phone_number'] ?? '-', 'birth_date' => $data['birth_date'] ?? Member::TANGGAL_KOSONG] + $data;
     }
 
     private static function rapikan(array $isi): array

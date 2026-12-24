@@ -21,7 +21,7 @@
         <li>
             <div>
                 <p class="info">{{ $m->name }}</p>
-                <p>@if ($lahir)Lahir {{ $lahir->year }}. @endif @if ($m->fire_cell)Fire Cell: {{ $m->fire_cell }}@elseif ($cocok)Cocok: {{ $cocok }}@endif</p>
+                <p>@if ($lahir)Lahir {{ $lahir->year }}. @endif @if ($m->grade){{ $m->nama_kelas }}. @endif @if ($m->fire_cell_ragu)<strong class="merah">Tidak tahu Fire Cell-nya.</strong> @endif @if ($m->fire_cell)Fire Cell: {{ $m->fire_cell }}@elseif ($cocok)Cocok: {{ $cocok }}@endif</p>
             </div>
             <div class="baris">
                 <form action="/admin/update-status/{{ $m->id }}" method="POST">@csrf<button class="tautan" aria-label="{{ $m->is_joined ? 'Batalkan sudah masuk' : 'Tandai sudah masuk' }}: {{ $m->name }}">{{ $m->is_joined ? 'Batalkan' : 'Sudah masuk' }}</button></form>
@@ -32,6 +32,12 @@
                     <a class="tombol" href="/admin/member/invite/{{ $m->id }}" target="_blank" rel="noopener nofollow" data-ajak>{{ $m->is_invited ? 'Ajak lagi' : 'Ajak di WhatsApp' }}</a>
                 @endif
             </div>
+            @unless ($m->is_joined)
+                <form action="{{ route('admin.anggota.cell', $m->id) }}" method="POST" class="baris" style="flex: 1 0 100%">@csrf
+                    <div class="isi" style="margin: 0; flex: 0 1 300px"><label for="cell{{ $m->id }}">Masukkan ke Fire Cell</label><select id="cell{{ $m->id }}" name="fire_cell" required><option value="">Pilih</option>@foreach (\App\Support\FormJemaat::fireCell() as $c)<option @selected($c === $cocok)>{{ $c }}</option>@endforeach</select></div>
+                    <button class="tautan">Simpan</button>
+                </form>
+            @endunless
             @include('admin.rincian')
         </li>
     @endforeach

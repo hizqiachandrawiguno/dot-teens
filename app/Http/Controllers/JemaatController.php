@@ -5,21 +5,32 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\Member;
+use App\Support\Csv;
+use App\Support\FormJemaat;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 /** Ruang pastoral: absen, siapa yang perlu disapa, rekap, dan data jemaat. */
 class JemaatController extends Controller
 {
+    public function __construct()
+    {
+        Member::pastikanKolom();
+    }
+
     public function absen(Request $request)
     {
         $tanggal = $this->tanggal($request->query('tanggal')) ?? now()->toDateString();
 
+        $hadir = Attendance::whereDate('attendance_date', $tanggal)->pluck('member_id')->flip();
+
         return view('admin.jemaat.absen', [
             'tanggal' => $tanggal,
-            'jemaat' => Member::orderBy('name')->get(['id', 'name', 'fire_cell']),
-            'hadir' => Attendance::whereDate('attendance_date', $tanggal)->pluck('member_id')->flip(),
+            // Yang tidak aktif tetap tampil di tanggal saat dia hadir
+            'jemaat' => Member::orderBy('name')->get(['id', 'name', 'fire_cell', 'inactive_at'])->filter(fn ($m) => ! $m->inactive_at || $hadir->has($m->id)),
+            'hadir' => $hadir,
         ]);
     }
 
@@ -52,7 +63,7 @@ class JemaatController extends Controller
 
     public function sapa()
     {
-        $jemaat = Member::withMax('attendances', 'attendance_date')->orderBy('name')->get();
+        $jemaat = Member::aktif()->withMax('attendances', 'attendance_date')->orderBy('name')->get();
         $hariIni = Carbon::today();
 
         $ulangTahun = $jemaat->filter(fn ($m) => $m->tanggal_lahir)->map(function ($m) use ($hariIni) {
@@ -95,14 +106,85 @@ class JemaatController extends Controller
 
     public function data(Request $request)
     {
-        $cari = is_string($request->query('cari')) ? trim($request->query('cari')) : '';
+        [$saring, $jemaat] = $this->saring($request);
+        $hal = LengthAwarePaginator::resolveCurrentPage();
+        $pilihan = fn ($kolom) => Member::aktif()->whereNotNull($kolom)->where($kolom, '!=', '')->distinct()->orderBy($kolom)->pluck($kolom);
 
         return view('admin.jemaat.data', [
-            'cari' => $cari,
-            'jemaat' => Member::withMax('attendances', 'attendance_date')->when($cari !== '', fn ($q) => $q->where('name', 'like', "%{$cari}%"))
-                ->orderBy('name')->paginate(50)->withQueryString(),
+            'saring' => $saring,
+            'disaring' => (bool) array_filter($saring),
+            'jemaat' => new LengthAwarePaginator($jemaat->forPage($hal, 50)->values(), $jemaat->count(), 50, $hal, ['path' => $request->url(), 'query' => array_filter($saring)]),
+            'sekolah' => $pilihan('school'),
+            'kecamatan' => $pilihan('district'),
+            'cell' => $pilihan('fire_cell'),
+            'kurang' => Member::aktif()->get()->filter(fn ($m) => $m->kurang())->count(),
             'formBuka' => $this->formBuka(),
         ]);
+    }
+
+    public function unduh(Request $request)
+    {
+        ActivityLog::catat('UNDUH JEMAAT', 'mengunduh data jemaat');
+
+        return Csv::unduh('jemaat-dot-' . now()->toDateString() . '.csv', $this->barisJemaat($this->saring($request)[1]));
+    }
+
+    public function ubah(Member $member)
+    {
+        return view('admin.jemaat.ubah', ['m' => $member]);
+    }
+
+    public function simpanUbah(Request $request, Member $member)
+    {
+        FormJemaat::simpan(FormJemaat::periksa($request, $member, null, true), $member);
+        ActivityLog::catat('UBAH JEMAAT', "mengubah data jemaat {$member->name}");
+
+        return back()->with('success', "Data {$member->name} sudah disimpan.");
+    }
+
+    public function aksi(Request $request, Member $member)
+    {
+        $aksi = $request->validate(['aksi' => 'required|in:aktif,nonaktif,putuskan'])['aksi'];
+        $member->forceFill(match ($aksi) {
+            'aktif' => ['inactive_at' => null], 'nonaktif' => ['inactive_at' => now()], 'putuskan' => ['device_token' => null],
+        })->save();
+        $ket = match ($aksi) {
+            'aktif' => 'aktif lagi', 'nonaktif' => 'ditandai tidak aktif', 'putuskan' => 'tidak lagi diingat oleh HP mana pun',
+        };
+        ActivityLog::catat('UBAH JEMAAT', "mengubah {$member->name}: {$ket}");
+
+        return back()->with('success', "{$member->name} {$ket}.");
+    }
+
+    /** Saringan halaman data jemaat: [isi saringan, orang yang cocok]. */
+    private function saring(Request $request): array
+    {
+        $saring = array_map(fn ($isi) => is_string($isi) ? trim($isi) : '',
+            array_merge(array_fill_keys(['cari', 'kelas', 'sekolah', 'kecamatan', 'cell', 'minat', 'status'], ''), $request->only(['cari', 'kelas', 'sekolah', 'kecamatan', 'cell', 'minat', 'status'])));
+
+        $jemaat = Member::withMax('attendances', 'attendance_date')->orderBy('name')
+            ->when($saring['status'] === 'nonaktif', fn ($q) => $q->whereNotNull('inactive_at'), fn ($q) => $q->aktif())
+            ->when($saring['cari'] !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%{$saring['cari']}%")->orWhere('nickname', 'like', "%{$saring['cari']}%")))
+            ->when(isset(FormJemaat::KELAS[$saring['kelas']]), fn ($q) => $q->kelas((int) $saring['kelas']))
+            ->when($saring['sekolah'] !== '', fn ($q) => $q->where('school', $saring['sekolah']))
+            ->when($saring['kecamatan'] !== '', fn ($q) => $q->where('district', $saring['kecamatan']))
+            ->when($saring['cell'] === 'belum', fn ($q) => $q->where(fn ($q) => $q->whereNull('fire_cell')->orWhere('fire_cell', '')))
+            ->when(! in_array($saring['cell'], ['', 'belum'], true), fn ($q) => $q->where('fire_cell', $saring['cell']))
+            ->when(isset(FormJemaat::MINAT[$saring['minat']]), fn ($q) => $q->where('interests', 'like', "%\"{$saring['minat']}\"%"))
+            ->get();
+
+        return [$saring, $saring['status'] === 'kurang' ? $jemaat->filter(fn ($m) => $m->kurang())->values() : $jemaat];
+    }
+
+    /** 11 kolom pertama mengikuti urutan "Masukkan dari Excel", jadi berkasnya bisa dimasukkan lagi. */
+    private function barisJemaat($jemaat): iterable
+    {
+        yield ['Nama Lengkap', 'WhatsApp', 'Tanggal lahir', 'Alamat', 'Fire Cell', 'Hobi', 'Instagram', 'Email', 'Nama orang tua', 'WhatsApp orang tua', 'Sekolah',
+            'Panggilan', 'Kecamatan', 'Kelas', 'Minat pelayanan', 'Status', 'Terakhir datang', 'Mendaftar'];
+        foreach ($jemaat as $m) {
+            yield [$m->name, $m->phone_number, $m->tanggal_lahir?->format('Y-m-d'), $m->address, $m->fire_cell, $m->hobby, $m->instagram, $m->email, $m->parent_name, $m->parent_phone, $m->school,
+                $m->nickname, $m->district, $m->nama_kelas, $m->nama_minat, $m->inactive_at ? 'Tidak aktif' : 'Aktif', substr((string) $m->attendances_max_attendance_date, 0, 10), $m->created_at?->format('Y-m-d')];
+        }
     }
 
     public function hapus($id)
@@ -111,7 +193,7 @@ class JemaatController extends Controller
         ActivityLog::catat('HAPUS JEMAAT', 'menghapus data jemaat bernama: ' . $member->name);
         $member->delete();
 
-        return back()->with('success', "Data {$member->name} sudah dihapus.");
+        return redirect()->route('admin.jemaat')->with('success', "Data {$member->name} sudah dihapus.");
     }
 
     /** Saklar form Gabung di website. */

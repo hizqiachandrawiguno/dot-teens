@@ -84,6 +84,6 @@ class MenuPengurus
     public static function anggotaBelumDiajak()
     {
         // Disaring di sini, bukan di database, supaya jalan juga kalau kolom is_invited belum terpasang
-        return Member::where('is_joined', false)->oldest()->get()->where('is_invited', false);
+        return Member::where('is_joined', false)->oldest()->get()->where('is_invited', false)->whereNull('inactive_at');
     }
 }

@@ -1,17 +1,20 @@
-{{-- Data lengkap satu orang ($m), plus tombol salin untuk WhatsApp. --}}
+{{-- Data satu orang ($m), plus tombol salin untuk WhatsApp. Alamat dan orang tua hanya untuk Pastoral dan Super Admin. --}}
 @php
+    $keluarga = in_array(auth()->user()->role, ['super_admin', 'div_pastoral'], true);
     $data = [
         'Nama' => $m->name,
+        'Panggilan' => $m->nickname,
         'WhatsApp' => $m->phone_number === '-' ? null : $m->phone_number,
         'Tanggal lahir' => $m->tanggal_lahir ? $m->tanggal_lahir->translatedFormat('j F Y') . " ({$m->tanggal_lahir->age} tahun)" : null,
         'Email' => $m->email,
         'Instagram' => $m->instagram,
         'Hobi' => $m->hobby,
-        'Alamat' => $m->address,
+        'Kelas' => $m->nama_kelas,
         'Sekolah' => $m->school,
+        'Kecamatan' => $m->district,
+        'Minat pelayanan' => $m->nama_minat,
         'Fire Cell' => $m->fire_cell,
-        'Orang tua' => $m->parent_name,
-        'WhatsApp orang tua' => $m->parent_phone,
+        ...($keluarga ? ['Alamat' => $m->address, 'Orang tua' => $m->parent_name, 'WhatsApp orang tua' => $m->parent_phone] : []),
         'Mendaftar' => $m->created_at?->locale('id')->translatedFormat('j F Y, H.i'),
     ];
 @endphp

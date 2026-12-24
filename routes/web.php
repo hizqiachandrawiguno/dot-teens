@@ -348,6 +348,7 @@ Route::middleware('auth')->group(function () {
     // Divisi Cell: anggota baru dan jadwal Fire Cell
     Route::middleware('peran:div_cell')->group(function () {
         Route::get('/admin/anggota', [PengurusController::class, 'anggota'])->name('admin.anggota');
+        Route::post('/admin/anggota/{member}/cell', [PengurusController::class, 'pilihCell'])->name('admin.anggota.cell')->whereNumber('member');
         Route::get('/admin/member/invite/{id}', [AdminController::class, 'sendInvitationWA']); // Kirim WA
         Route::post('/admin/update-status/{id}', [AdminController::class, 'updateStatus']);
         Route::get('/admin/jadwal-cell', [PengurusController::class, 'jadwal'])->name('admin.jadwal');
@@ -389,6 +390,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/pastoral/recap', [JemaatController::class, 'rekap'])->name('admin.rekap');
         Route::post('/admin/pastoral/recap/reset', [JemaatController::class, 'hapusRekap']);
         Route::get('/admin/pastoral/jemaat', [JemaatController::class, 'data'])->name('admin.jemaat');
+        Route::get('/admin/pastoral/jemaat/unduh', [JemaatController::class, 'unduh'])->name('admin.jemaat.unduh');
+        Route::get('/admin/pastoral/jemaat/{member}', [JemaatController::class, 'ubah'])->name('admin.jemaat.ubah')->whereNumber('member');
+        Route::put('/admin/pastoral/jemaat/{member}', [JemaatController::class, 'simpanUbah'])->whereNumber('member');
+        Route::post('/admin/pastoral/jemaat/{member}/aksi', [JemaatController::class, 'aksi'])->name('admin.jemaat.aksi')->whereNumber('member');
         Route::post('/admin/pastoral/import', [JemaatController::class, 'import']);
         Route::post('/admin/toggle-form', [JemaatController::class, 'ubahForm']);
         Route::delete('/admin/pastoral/member/delete/{id}', [JemaatController::class, 'hapus'])->name('admin.pastoral.member.delete');
