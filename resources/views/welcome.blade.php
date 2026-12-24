@@ -173,7 +173,7 @@
             <p class="cerita">Kami anak-anak SMP dan SMA. Ibadah bareng tiap Minggu, lalu ketemu lagi di Fire Cell buat ngobrol, makan, dan saling mendoakan.</p>
             <div class="baris">
                 <a href="/datang" class="tombol">Aku mau datang</a>
-                <a href="https://maps.app.goo.gl/QpW5g" target="_blank" rel="noopener" class="tautan">Lihat peta</a>
+                <a href="{{ \App\Support\Alamat::peta() }}" target="_blank" rel="noopener" class="tautan">Lihat peta</a>
                 @include('partials.simpan-kalender', ['kalender' => \App\Support\Kalender::ibadah()])
             </div>
             <p class="tulis">datang sendirian? gapapa,<br> nanti disambut di pintu</p>

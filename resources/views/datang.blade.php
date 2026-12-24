@@ -26,7 +26,7 @@
 
     <div class="lembar">
         <p class="info" style="font-size: min(27px, 5.9vw)">{{ $tanggal }}, jam 12.00</p>
-        <p style="margin: 4px 0 18px">GBI ERC Sawangan. <a href="https://maps.app.goo.gl/QpW5g" target="_blank" rel="noopener">Lihat peta</a></p>
+        <p style="margin: 4px 0 18px">GBI ERC Sawangan, {{ \App\Support\Alamat::JALAN }}. <a href="{{ \App\Support\Alamat::peta() }}" target="_blank" rel="noopener">Lihat peta</a></p>
 
         @if ($nama)
             <div role="status">

@@ -6,12 +6,13 @@
         'name' => 'GBI ERC Sawangan',
         'address' => [
             '@type' => 'PostalAddress',
-            'streetAddress' => 'Jl. Raya Muchtar, Sawangan Baru',
+            'streetAddress' => \App\Support\Alamat::JALAN,
+            'postalCode' => \App\Support\Alamat::KODE_POS,
             'addressLocality' => 'Depok',
             'addressRegion' => 'Jawa Barat',
             'addressCountry' => 'ID',
         ],
-        'geo' => ['@type' => 'GeoCoordinates', 'latitude' => -6.405873, 'longitude' => 106.741118],
+        'hasMap' => \App\Support\Alamat::peta(),
     ];
 
     $graph = [

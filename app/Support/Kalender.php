@@ -19,7 +19,7 @@ class Kalender
     /** Data acara tidak punya jam selesai, jadi di kalender dicatat 2 jam. */
     private const LAMA_JAM = 2;
 
-    private const TEMPAT = 'GBI ERC Sawangan, Jl. Raya Muchtar, Sawangan Baru, Kec. Sawangan, Kota Depok';
+    private const TEMPAT = 'GBI ERC Sawangan, ' . Alamat::LENGKAP;
 
     /** Ibadah Minggu berikutnya. Hari Minggu dihitung "hari ini" sampai satu jam setelah mulai. */
     public static function mingguIni(): CarbonImmutable
