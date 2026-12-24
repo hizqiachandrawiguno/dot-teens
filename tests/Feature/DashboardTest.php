@@ -53,6 +53,7 @@ class DashboardTest extends TestCase
             '/admin/kas/atur' => ['bendahara'],
             '/admin/aktivitas' => [],
             '/admin/tamu' => ['volunteer', 'div_pastoral', 'div_cell'],
+            '/admin/pintu' => ['volunteer', 'div_pastoral'],
         ];
         foreach ($halaman as $url => $boleh) {
             auth()->logout();
