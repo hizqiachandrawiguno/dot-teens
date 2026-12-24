@@ -34,6 +34,11 @@ class EventController extends Controller
         return view('admin.events.index', compact('events', 'currentPopupEvent'));
     }
 
+    public function create()
+    {
+        return view('admin.events.edit', ['event' => null]);
+    }
+
     // Simpan Acara Baru
     public function store(Request $request)
     {
@@ -90,7 +95,7 @@ class EventController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Acara berhasil ditambahkan ke kalender!' . ($isPopup ? ' Dan langsung aktif sebagai Pop Up Banner Beranda.' : ''));
+        return redirect()->route('events.index')->with('success', "{$event->title} sudah masuk kalender." . ($isPopup ? ' Pop-up di beranda juga sudah aktif.' : ''));
     }
 
     // Tampilkan Form Edit Acara
@@ -222,7 +227,7 @@ class EventController extends Controller
         $event = Event::findOrFail($id);
         
         // Hapus file foto jika ada
-        if ($event->image) {
+        if ($event->image && $event->image !== 'drn.jpeg') {
             $imagePath = public_path('uploads/events/' . $event->image);
             if (File::exists($imagePath)) {
                 File::delete($imagePath);
@@ -247,4 +252,4 @@ class EventController extends Controller
     {
         return redirect()->route('admin.events.participants', ['event_id' => $id]);
     }
-}
+}

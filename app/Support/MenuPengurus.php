@@ -33,7 +33,7 @@ class MenuPengurus
                 ['Tamu baru', '/admin/tamu', ['volunteer', 'div_pastoral', 'div_cell'], 'tamu'],
                 ['Anggota baru', '/admin/anggota', ['div_cell'], 'anggota'],
                 ['Jadwal Fire Cell', '/admin/jadwal-cell', ['div_cell'], null],
-                ['Absensi', '/admin/pastoral', ['div_pastoral'], null],
+                ['Absen dan jemaat', '/admin/pastoral', ['div_pastoral'], null],
                 ['Pokok doa', '/admin/prayer', ['div_prayer'], 'doa'],
             ],
             'Acara' => [

@@ -11,6 +11,8 @@ use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\CashController;
 use App\Http\Controllers\VisitorController;
 use App\Http\Controllers\PengurusController;
+use App\Http\Controllers\JemaatController;
+use App\Http\Controllers\DoaController;
 use App\Http\Controllers\StatistikController;
 use App\Support\Kalender;
 
@@ -343,14 +345,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/cell-schedule/delete/{id}', [AdminController::class, 'deleteCellSchedule']);
     });
 
-    // Fitur Divisi Acara
-    Route::middleware('peran:div_acara')->group(function () {
-        Route::post('/admin/event/add', [AdminController::class, 'storeEvent']);
-        Route::get('/admin/event/edit/{id}', [AdminController::class, 'editEvent']);
-        Route::post('/admin/event/update/{id}', [AdminController::class, 'updateEvent']);
-        Route::post('/admin/event/delete/{id}', [AdminController::class, 'deleteEvent']);
-    });
-
     // Divisi Sosmed: foto, twibbon, statistik website
     Route::middleware('peran:div_sosmed')->group(function () {
         Route::get('/admin/foto', [PengurusController::class, 'foto'])->name('admin.foto');
@@ -368,23 +362,26 @@ Route::middleware('auth')->group(function () {
     });
     Route::delete('/admin/tamu/{visitor}', [VisitorController::class, 'destroy'])->name('admin.tamu.delete')->whereNumber('visitor')->middleware('peran:div_pastoral');
 
-    // Fitur Divisi Pastoral
+    // Divisi Pastoral: absen, siapa yang perlu disapa, rekap, data jemaat
     Route::middleware('peran:div_pastoral')->group(function () {
-        Route::get('/admin/pastoral', [AdminController::class, 'pastoralDashboard']);
-        Route::post('/admin/pastoral/import', [AdminController::class, 'importCsv']);
-        Route::post('/admin/pastoral/attendance', [AdminController::class, 'saveAttendance']);
-        Route::get('/admin/pastoral/recap', [AdminController::class, 'attendanceRecap']);
-        Route::post('/admin/pastoral/recap/reset', [AdminController::class, 'resetAttendance']);
-        Route::post('/admin/toggle-form', [AdminController::class, 'toggleJoinForm']);
-        Route::match(['delete', 'post', 'get'], '/admin/pastoral/member/delete/{id}', [AdminController::class, 'deleteMember'])->name('admin.pastoral.member.delete');
+        Route::get('/admin/pastoral', [JemaatController::class, 'absen'])->name('admin.absen');
+        Route::post('/admin/pastoral/attendance', [JemaatController::class, 'simpanAbsen']);
+        Route::get('/admin/pastoral/sapa', [JemaatController::class, 'sapa'])->name('admin.sapa');
+        Route::get('/admin/pastoral/recap', [JemaatController::class, 'rekap'])->name('admin.rekap');
+        Route::post('/admin/pastoral/recap/reset', [JemaatController::class, 'hapusRekap']);
+        Route::get('/admin/pastoral/jemaat', [JemaatController::class, 'data'])->name('admin.jemaat');
+        Route::post('/admin/pastoral/import', [JemaatController::class, 'import']);
+        Route::post('/admin/toggle-form', [JemaatController::class, 'ubahForm']);
+        Route::delete('/admin/pastoral/member/delete/{id}', [JemaatController::class, 'hapus'])->name('admin.pastoral.member.delete');
     });
 
-    // Fitur Divisi Prayer
+    // Divisi Prayer
     Route::middleware('peran:div_prayer')->group(function () {
-        Route::get('/admin/prayer', [AdminController::class, 'prayerDashboard']);
-        Route::match(['get', 'post'], '/admin/prayer/status/{id}/{status}', [AdminController::class, 'updatePrayerStatus']);
-        Route::get('/admin/prayer/download', [AdminController::class, 'downloadPrayer']);
-        Route::post('/admin/prayer/reset', [AdminController::class, 'resetPrayer']);
+        Route::get('/admin/prayer', [DoaController::class, 'index'])->name('admin.doa');
+        Route::post('/admin/prayer/status/{id}/{status}', [DoaController::class, 'status'])->name('admin.doa.status')
+            ->whereNumber('id')->whereIn('status', array_keys(DoaController::STATUS));
+        Route::get('/admin/prayer/download', [DoaController::class, 'unduh']);
+        Route::post('/admin/prayer/reset', [DoaController::class, 'hapusSemua']);
     });
 
     // Fitur Scanner Kehadiran QR & Kelola Peserta Event (Didefinisikan SEBELUM resource admin/events)
@@ -393,9 +390,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/events/scan-process', [EventRegistrationController::class, 'processScan'])->name('admin.events.scan.process');
     Route::get('/admin/events/{event_id}/participants', [EventRegistrationController::class, 'participantsList'])->name('admin.events.participants')->whereNumber('event_id');
     Route::post('/admin/events/{event_id}/participants/manual', [EventRegistrationController::class, 'storeManualAttendance'])->name('admin.events.participants.manual')->whereNumber('event_id');
-    Route::post('/admin/events/{event_id}/participants/sync-pastoral', [EventRegistrationController::class, 'syncToPastoral'])->name('admin.events.participants.sync_pastoral')->whereNumber('event_id');
+    Route::post('/admin/events/{event_id}/participants/sync-pastoral', [EventRegistrationController::class, 'syncToPastoral'])->name('admin.events.participants.sync_pastoral')->whereNumber('event_id')->middleware('peran:div_acara,div_pastoral');
     Route::post('/admin/events/participants/{id}/toggle', [EventRegistrationController::class, 'toggleAttendance'])->name('admin.events.participants.toggle')->whereNumber('id');
-    Route::delete('/admin/events/participants/{id}', [EventRegistrationController::class, 'destroyParticipant'])->name('admin.events.participants.delete')->whereNumber('id');
+    Route::delete('/admin/events/participants/{id}', [EventRegistrationController::class, 'destroyParticipant'])->name('admin.events.participants.delete')->whereNumber('id')->middleware('peran:div_acara');
     Route::get('/admin/events/{event_id}/export', [EventRegistrationController::class, 'exportCsv'])->name('admin.events.export')->whereNumber('event_id');
     Route::get('/admin/events/{event_id}/export-pdf', [EventRegistrationController::class, 'exportPdf'])->name('admin.events.export_pdf')->whereNumber('event_id');
 

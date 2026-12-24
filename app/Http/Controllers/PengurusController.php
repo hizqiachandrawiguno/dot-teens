@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Visitor;
 use App\Support\Kalender;
 use App\Support\MenuPengurus;
+use App\Support\Unggah;
 use Illuminate\Http\Request;
 
 /** Halaman dashboard pengurus. Penyimpanan datanya tetap di AdminController. */
@@ -116,8 +117,7 @@ class PengurusController extends Controller
             'galleries' => Gallery::latest()->get(),
             'bingkai' => file_exists($berkas = public_path('uploads/twibbon/active_frame.png'))
                 ? asset('uploads/twibbon/active_frame.png') . '?v=' . filemtime($berkas) : null,
-            // Batas aplikasi 10 MB, tapi server hosting bisa membatasi lebih kecil
-            'batasMb' => (int) floor(min(10 * 1048576, \Illuminate\Http\UploadedFile::getMaxFilesize()) / 1048576),
+            'batasMb' => Unggah::batasMb(),
         ]);
     }
 

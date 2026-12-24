@@ -400,14 +400,17 @@ class EventRegistrationController extends Controller
             $query->where('category', $request->category);
         }
 
-        $participants = $query->orderBy('created_at', 'desc')->paginate(30);
+        $participants = $query->orderBy('created_at', 'desc')->paginate(30)->withQueryString();
 
         $totalRegistered = EventRegistration::where('event_id', $event_id)->count();
         $totalAttended = EventRegistration::where('event_id', $event_id)->where('status', 'attended')->count();
         $totalPending = $totalRegistered - $totalAttended;
 
+        $kategori = EventRegistration::where('event_id', $event_id)->whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
+
         return view('admin.events.participants', compact(
             'event', 
+            'kategori',
             'participants', 
             'totalRegistered', 
             'totalAttended', 
@@ -476,6 +479,7 @@ class EventRegistrationController extends Controller
     {
         $registration = EventRegistration::findOrFail($id);
         $name = $registration->name;
+        ActivityLog::catat('HAPUS PESERTA', "menghapus peserta {$name} dari acara " . ($registration->event?->title ?? '-'));
         $registration->delete();
 
         return back()->with('success', "Data peserta {$name} berhasil dihapus.");
@@ -493,41 +497,16 @@ class EventRegistrationController extends Controller
             ->orderBy('created_at', 'asc')
             ->get();
 
-        $filename = 'Peserta_' . Str::slug($event->title) . '_' . date('Ymd_His') . '.csv';
+        $wib = fn ($waktu, $bentuk) => $waktu ? $waktu->timezone('Asia/Jakarta')->format($bentuk) : '-';
 
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ];
-
-        $callback = function () use ($participants) {
-            $file = fopen('php://output', 'w');
-            // Add UTF-8 BOM
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            fputcsv($file, ['No', 'Kode Tiket', 'Nama Lengkap', 'WhatsApp', 'Email', 'Kategori', 'Asal Sekolah/Cool', 'Status Kehadiran', 'Waktu Hadir', 'Petugas Scan', 'Catatan / Doa', 'Tanggal Daftar']);
-
-            $no = 1;
-            foreach ($participants as $p) {
-                fputcsv($file, [
-                    $no++,
-                    $p->ticket_code,
-                    $p->name,
-                    $p->phone,
-                    $p->email ?? '-',
-                    $p->category,
-                    $p->origin ?? '-',
-                    $p->status === 'attended' ? 'HADIR' : 'BELUM HADIR',
-                    $p->attended_at ? $p->attended_at->timezone('Asia/Jakarta')->format('d/m/Y H:i:s') : '-',
-                    $p->scanned_by ?? '-',
-                    $p->notes ?? '-',
-                    $p->created_at ? $p->created_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') : '-',
-                ]);
-            }
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return \App\Support\Csv::unduh('Peserta_' . Str::slug($event->title) . '_' . date('Ymd_His') . '.csv', [
+            ['No', 'Kode Tiket', 'Nama Lengkap', 'WhatsApp', 'Email', 'Kategori', 'Asal Sekolah/Cool', 'Status Kehadiran', 'Waktu Hadir', 'Petugas Scan', 'Catatan / Doa', 'Tanggal Daftar'],
+            ...$participants->map(fn ($p, $i) => [
+                $i + 1, $p->ticket_code, $p->name, $p->phone, $p->email ?? '-', $p->category, $p->origin ?? '-',
+                $p->status === 'attended' ? 'HADIR' : 'BELUM HADIR', $wib($p->attended_at, 'd/m/Y H:i:s'),
+                $p->scanned_by ?? '-', $p->notes ?? '-', $wib($p->created_at, 'd/m/Y H:i'),
+            ]),
+        ]);
     }
 
     /**
@@ -697,6 +676,7 @@ class EventRegistrationController extends Controller
                 $member = Member::create([
                     'name' => $reg->name,
                     'phone_number' => $reg->phone,
+                    'birth_date' => Member::TANGGAL_KOSONG, // form tiket tidak menanyakan tanggal lahir
                     'school' => $reg->origin ?: 'Remaja DOT',
                     'category' => $reg->category ?: 'Remaja',
                     'status' => 'aktif',

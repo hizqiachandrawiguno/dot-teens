@@ -38,6 +38,11 @@
         .daftar .info { font-size: 21px; }
         .daftar li > :first-child { flex: 1 1 260px; min-width: 0; }
         .daftar .baris { gap: 4px 20px; }
+        .rincian { flex: 1 0 100% !important; }
+        .rincian summary { cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; padding: 8px 0; width: fit-content; }
+        .rincian dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 30px; margin: 8px 0 12px; }
+        .rincian dt { font-size: 15px; }
+        .rincian dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
         .kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 0 54px; align-items: start; }
         .meja .isi { margin-bottom: 16px; }
         .meja .isi input, .meja .isi select, .meja .isi textarea { min-height: 44px; font-size: 17px; }
@@ -106,5 +111,10 @@ document.addEventListener('submit', (e) => {
     const yakin = e.target.dataset.yakin;
     if (yakin && !confirm(yakin)) e.preventDefault();
 });
+// Tombol salin data ke WhatsApp
+document.querySelectorAll('[data-salin]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.salin); b.textContent = 'Sudah disalin'; }
+    catch { prompt('Salin data ini:', b.dataset.salin); }
+}));
 </script>
 @endpush

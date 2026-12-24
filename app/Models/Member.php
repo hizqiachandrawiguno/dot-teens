@@ -18,19 +18,20 @@ class Member extends Model
         'consent_at' => 'datetime',
     ];
 
-    // Tambahkan di dalam class Member
-public function attendances()
+    public function attendances()
     {
         return $this->hasMany(Attendance::class);
     }
 
-// Fungsi untuk cek jemaat yang tidak hadir lebih dari 3 minggu
-public function getNeedsVisitationAttribute()
-{
-    $lastAttendance = $this->attendances()->orderBy('attendance_date', 'desc')->first();
-    
-    if (!$lastAttendance) return true; // Belum pernah absen sama sekali
-    
-    return \Carbon\Carbon::parse($lastAttendance->attendance_date)->diffInWeeks(now()) >= 3;
-}
+    /** Kolom birth_date wajib diisi, jadi tanggal ini dipakai kalau tanggal lahirnya tidak diketahui. */
+    public const TANGGAL_KOSONG = '2000-01-01';
+
+    /** Tanggal lahir, atau null kalau tidak diketahui. */
+    public function getTanggalLahirAttribute(): ?\Carbon\Carbon
+    {
+        $isi = substr((string) $this->birth_date, 0, 10);
+        if (in_array($isi, ['', self::TANGGAL_KOSONG, '1970-01-01', '0000-00-00'], true)) return null;
+
+        return \Carbon\Carbon::parse($isi)->locale('id');
+    }
 }
