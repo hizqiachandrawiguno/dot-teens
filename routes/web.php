@@ -9,6 +9,8 @@ use App\Http\Controllers\PublicController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\CashController;
+use App\Http\Controllers\HadirController;
+use App\Http\Controllers\PintuController;
 use App\Http\Controllers\VisitorController;
 use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\JemaatController;
@@ -56,6 +58,15 @@ Route::view('/orang-tua', 'orang-tua')->name('parents');
 // "Pertama kali datang?" untuk tamu baru
 Route::get('/datang', [VisitorController::class, 'create'])->name('datang');
 Route::post('/datang', [VisitorController::class, 'store']);
+Route::prefix('hadir')->controller(HadirController::class)->group(function () {
+    Route::get('/{kode?}', 'scan')->name('hadir');
+    Route::get('/{kode}/isi', 'form')->name('hadir.isi');
+    Route::post('/{kode}/isi', 'simpan');
+    Route::get('/{kode}/cari', 'cari')->name('hadir.cari');
+    Route::post('/{kode}/cari', 'cocokkan');
+    Route::post('/{kode}/saya', 'saya')->name('hadir.saya');
+    Route::get('/{kode}/sudah', 'sudah')->name('hadir.sudah');
+});
 Route::get('/ajak', [VisitorController::class, 'ajak'])->name('ajak');
 
 // Berkas "Simpan ke kalender"
@@ -331,6 +342,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/user/reject/{id}', [AdminController::class, 'rejectUser']);
         Route::post('/admin/user/delete/{id}', [AdminController::class, 'destroyUser']);
         Route::post('/admin/user/role/{id}', [AdminController::class, 'updateUserRole']);
+        Route::post('/admin/pintu/qr/ganti', [PintuController::class, 'gantiQr'])->name('admin.pintu.qr.ganti');
     });
 
     // Divisi Cell: anggota baru dan jadwal Fire Cell
@@ -361,6 +373,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/tamu/{visitor}/datang', [VisitorController::class, 'toggle'])->name('admin.tamu.toggle')->whereNumber('visitor');
     });
     Route::delete('/admin/tamu/{visitor}', [VisitorController::class, 'destroy'])->name('admin.tamu.delete')->whereNumber('visitor')->middleware('peran:div_pastoral');
+
+    // Absen QR: semua pengurus bisa mencetak QR, usher mencatat yang tidak bawa HP
+    Route::get('/admin/pintu/qr', [PintuController::class, 'qr'])->name('admin.pintu.qr');
+    Route::middleware('peran:volunteer,div_pastoral')->group(function () {
+        Route::get('/admin/pintu', [PintuController::class, 'index'])->name('admin.pintu');
+        Route::post('/admin/pintu/{member}', [PintuController::class, 'catat'])->name('admin.pintu.hadir')->whereNumber('member');
+    });
 
     // Divisi Pastoral: absen, siapa yang perlu disapa, rekap, data jemaat
     Route::middleware('peran:div_pastoral')->group(function () {
