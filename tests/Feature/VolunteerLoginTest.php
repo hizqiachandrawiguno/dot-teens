@@ -9,21 +9,27 @@ class VolunteerLoginTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_volunteer_can_login_with_default_credentials(): void
+    public function test_old_default_credentials_no_longer_create_accounts(): void
     {
-        // Login dengan default volunteer credentials
-        $response = $this->post('/login', [
-            'email' => 'volunteer@dotteens.com',
-            'password' => 'volunteer123',
-        ]);
+        foreach (['volunteer', 'bendahara'] as $role) {
+            $this->post('/login', ['email' => "{$role}@dotteens.com", 'password' => "{$role}123"])->assertSessionHasErrors('email');
+            $this->assertGuest();
+        }
+        $this->assertDatabaseCount('users', 0);
+    }
 
-        $response->assertRedirect('/admin/dashboard');
-        $this->assertAuthenticated();
+    public function test_old_default_credentials_no_longer_approve_or_promote(): void
+    {
+        $user = \App\Models\User::factory()->create(['email' => 'bendahara@dotteens.com', 'role' => 'volunteer', 'status' => 'pending']);
+        $this->post('/login', ['email' => $user->email, 'password' => 'bendahara123'])->assertSessionHasErrors('email');
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 'volunteer', 'status' => 'pending']);
+    }
 
-        $user = auth()->user();
-        $this->assertEquals('volunteer@dotteens.com', $user->email);
-        $this->assertEquals('volunteer', $user->role);
-        $this->assertEquals('approved', $user->status);
+    public function test_volunteer_can_login(): void
+    {
+        $user = \App\Models\User::factory()->create(['password' => 'sandi-sendiri', 'role' => 'volunteer', 'status' => 'approved']);
+        $this->post('/login', ['email' => $user->email, 'password' => 'sandi-sendiri'])->assertRedirect('/admin/dashboard');
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_setup_volunteer_requires_login(): void

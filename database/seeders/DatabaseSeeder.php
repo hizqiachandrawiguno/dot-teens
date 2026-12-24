@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'volunteer@dotteens.com'],
             [
                 'name' => 'Volunteer / Usher DOT',
-                'password' => \Illuminate\Support\Facades\Hash::make('volunteer123'),
+                'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::password(20)),
                 'role' => 'volunteer',
                 'status' => 'approved'
             ]
