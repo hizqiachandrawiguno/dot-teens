@@ -30,10 +30,6 @@
         /* Aksen Natal, tampil menurut resources/data/natal.php */
         .untai-awal { height: 140px; margin-top: 2px; background: url('{{ asset('images/cetak/natal-untai-terang.svg') }}') 50% 0 repeat-x; }
         .untai-awal + #home .judul { padding-top: 6px; }
-        .untai-awal .w { position: relative; height: 100%; }
-        #musik { position: absolute; right: 24px; bottom: 2px; z-index: 5; min-height: 40px; padding: 0 14px; border: 0; font-size: 15px; text-decoration: none; background: var(--tinta); color: var(--putih); clip-path: polygon(0 6%, 100% 0, 98% 100%, 2% 94%); }
-        #musik:hover { background: var(--merah); }
-        #musik.main { position: fixed; right: 14px; bottom: 76px; z-index: 30; }
         .natal { background: #2C5A3C; color: var(--putih); padding: 90px 0 100px; margin: -14px 0; position: relative; z-index: 1; }
         .natal .w { display: grid; grid-template-columns: 7fr 5fr; gap: 70px; align-items: end; }
         .natal .judul { font-size: min(14vw, 180px); }
@@ -166,7 +162,7 @@
 
 @section('content')
 @if (require resource_path('data/natal.php'))
-<div class="untai-awal"><div class="w"><button type="button" class="tautan" id="musik" data-lagu="{{ asset('audio/jingle-bells-jazz.mp3') }}" aria-pressed="false" hidden>Putar lagu Natal</button></div></div>
+<div class="untai-awal" aria-hidden="true"></div>
 @endif
 <section id="home" class="w">
     <h1 class="judul merah"><span>Minggu <span class="siang">siang</span></span><span class="menjorok">Kita <span class="siang">kumpul</span></span></h1>
@@ -489,43 +485,6 @@
         try { await navigator.clipboard.writeText(e.target.dataset.ayat); e.target.textContent = 'Sudah disalin'; }
         catch { prompt('Salin ayat ini:', e.target.dataset.ayat); }
     });
-
-    // Lagu Natal langsung dicoba saat halaman dibuka. Kebanyakan browser menahannya sampai ada sentuhan pertama,
-    // jadi dicoba lagi saat itu. Volume 10% sudah ada di filenya, karena iPhone mengabaikan pengaturan volume.
-    const musik = $('musik');
-    if (musik) {
-        const lagu = new Audio();
-        lagu.loop = true; lagu.preload = 'none'; lagu.src = musik.dataset.lagu;
-        const ingat = (mati) => { try { mati ? localStorage.setItem('musikNatal', 'mati') : localStorage.removeItem('musikNatal'); } catch {} };
-        const dimatikan = () => { try { return localStorage.getItem('musikNatal') === 'mati'; } catch { return false; } };
-        const tanda = () => {
-            musik.classList.toggle('main', !lagu.paused);
-            musik.setAttribute('aria-pressed', !lagu.paused);
-            musik.textContent = lagu.paused ? 'Putar lagu Natal' : 'Matikan musik';
-        };
-        lagu.addEventListener('playing', () => { tanda(); berhentiMenunggu(); });
-        lagu.addEventListener('pause', tanda);
-
-        const sentuhan = ['click', 'touchend', 'keydown'];
-        const mulai = (e) => { if (!e?.target.closest?.('#musik') && lagu.paused) lagu.play().catch(() => {}); };
-        const berhentiMenunggu = () => sentuhan.forEach((n) => document.removeEventListener(n, mulai));
-        // Yang pernah mematikan, atau sedang menghemat kuota, tidak diputarkan otomatis
-        if (!dimatikan() && !navigator.connection?.saveData) {
-            sentuhan.forEach((n) => document.addEventListener(n, mulai));
-            mulai();
-        }
-
-        musik.hidden = false;
-        musik.addEventListener('click', () => {
-            berhentiMenunggu();
-            ingat(!lagu.paused);
-            if (!lagu.paused) lagu.pause(); else lagu.play().catch(() => { musik.textContent = 'Musik gagal, coba lagi'; });
-        });
-        let lanjut = false;
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) { lanjut = !lagu.paused; lagu.pause(); } else if (lanjut) lagu.play().catch(() => {});
-        });
-    }
 
     // Pop-up acara: sekali per kunjungan. Di HP menunggu sampai bagian pembuka terlewati.
     const melayang = $('tiketMelayang');
